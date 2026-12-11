@@ -121,6 +121,7 @@ fichier de chaque image (fichier 04) :
 
 | Élément | Référence |
 |---|---|
+| Dépôt du code (GitHub, public) | https://github.com/Louvens509/dlf-service |
 | Image de l'application | `louvensky509/dlf-service-app:1.0` |
 | Image du serveur web | `louvensky509/dlf-service-web:1.0` |
 | Page du compte | https://hub.docker.com/u/louvensky509 |

@@ -39,8 +39,13 @@ Il n'est pas nécessaire d'installer PHP, Composer, Node.js ou MariaDB : tout se
 
 Les commandes ci-dessous sont pour PowerShell (Windows). Sous Linux ou macOS, remplacer `Copy-Item` par `cp`.
 
-**1. Récupérer le projet** et ouvrir un terminal dans le dossier `Louvensky-app` (celui qui contient
-`compose.yaml`).
+**1. Récupérer le projet** depuis son dépôt GitHub (https://github.com/Louvens509/dlf-service), puis
+ouvrir un terminal dans le dossier qui contient `compose.yaml` :
+
+```powershell
+git clone https://github.com/Louvens509/dlf-service.git
+cd dlf-service
+```
 
 **2. Créer les deux fichiers de configuration** à partir des modèles :
 
