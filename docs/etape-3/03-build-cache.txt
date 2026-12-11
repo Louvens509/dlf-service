@@ -1,0 +1,6 @@
+﻿Etape 3 - Reconstruction de l'image avec le cache (11/12/2026)
+
+# Construire l'image de l'application a partir du Dockerfile (2e fois : Docker reutilise le cache)
+PS> docker build --target application -t dlf-service-app:1.0 .
+(affichage interactif de Docker, code de sortie 0)
+

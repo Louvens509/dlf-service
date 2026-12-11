@@ -1,0 +1,41 @@
+﻿Etape 6 - Sauvegarde des donnees et retrait des objets crees a la main (11/12/2026)
+
+# Passage a Compose. Compose veut creer lui-meme ses reseaux et son volume : on retire les objets faits a la main.
+
+# 1. Les conteneurs sont arretes. Copie des donnees de la base dans un volume de sauvegarde.
+PS> docker ps -a --filter name=dlf --format "table {{.Names}}\t{{.Status}}"
+NAMES     STATUS
+dlf-web   Exited (0) 23 seconds ago
+dlf-app   Exited (0) 23 seconds ago
+dlf-db    Exited (0) 23 seconds ago
+
+PS> docker volume create dlf-db-sauvegarde
+dlf-db-sauvegarde
+
+PS> docker run --rm -v dlf-db-donnees:/source:ro -v dlf-db-sauvegarde:/cible nginx:alpine sh -c "cp -a /source/. /cible/"
+
+
+
+# Verification : meme taille et meme nombre de fichiers dans les deux volumes
+PS> docker run --rm -v dlf-db-donnees:/a:ro -v dlf-db-sauvegarde:/b:ro nginx:alpine sh -c "echo original : $(du -s /a | cut -f1) Ko, $(find /a | wc -l) fichiers; echo copie : $(du -s /b | cut -f1) Ko, $(find /b | wc -l) fichiers"
+original : 156068 Ko, 256 fichiers
+copie : 156068 Ko, 256 fichiers
+
+
+# 2. Suppression des conteneurs, des reseaux et du volume crees a la main aux Etapes 4 et 5
+PS> docker rm dlf-web dlf-app dlf-db
+dlf-web
+dlf-app
+dlf-db
+
+PS> docker network rm dlf-reseau-web dlf-reseau-db
+dlf-reseau-web
+dlf-reseau-db
+
+PS> docker volume rm dlf-db-donnees
+dlf-db-donnees
+
+PS> docker volume ls --filter name=dlf
+DRIVER    VOLUME NAME
+local     dlf-db-sauvegarde
+

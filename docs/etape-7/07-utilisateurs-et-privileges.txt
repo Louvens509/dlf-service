@@ -1,0 +1,56 @@
+﻿Etape 7 - Utilisateurs, privileges, lecture seule et memoire (11/12/2026)
+
+# Qui fait tourner les processus ? (docker compose top) UID 82 = www-data, UID 999 = mysql.
+
+# "statd" est le nom que la machine hote donne a l'UID 101, qui est l'utilisateur nginx dans le conteneur.
+PS> docker compose top
+SERVICE  #   UID    PID    PPID   C   STIME  TTY  TIME      CMD
+dlf-app  1   82     16791  16766  0   15:15  ?    00:00:00  php-fpm: master process (/usr/local/etc/php-fpm.conf)
+dlf-app  1   82     16825  16791  0   15:15  ?    00:00:00  php-fpm: pool www
+dlf-app  1   82     16826  16791  0   15:15  ?    00:00:00  php-fpm: pool www
+dlf-db   1   999    16632  16608  2   15:15  ?    00:00:03  mariadbd
+dlf-web  1   root   13133  13108  0   15:04  ?    00:00:00  nginx: master process nginx -g daemon off;
+dlf-web  1   statd  13182  13133  0   15:04  ?    00:00:00  nginx: worker process
+dlf-web  1   statd  13183  13133  0   15:04  ?    00:00:00  nginx: worker process
+dlf-web  1   statd  13184  13133  0   15:04  ?    00:00:00  nginx: worker process
+dlf-web  1   statd  13185  13133  0   15:04  ?    00:00:00  nginx: worker process
+dlf-web  1   statd  13186  13133  0   15:04  ?    00:00:00  nginx: worker process
+dlf-web  1   statd  13187  13133  0   15:04  ?    00:00:00  nginx: worker process
+dlf-web  1   statd  13188  13133  0   15:04  ?    00:00:00  nginx: worker process
+dlf-web  1   statd  13189  13133  0   15:04  ?    00:00:00  nginx: worker process
+
+PS> docker compose exec dlf-web id nginx
+uid=101(nginx) gid=101(nginx) groups=101(nginx),101(nginx)
+
+PS> docker compose exec dlf-app whoami
+www-data
+
+
+# Les protections de chaque conteneur (docker inspect). Memoire maximale en octets.
+PS> docker inspect dlf-db dlf-app dlf-web --format "{{.Name}} : lecture seule={{.HostConfig.ReadonlyRootfs}}  cap_drop={{.HostConfig.CapDrop}}  cap_add={{.HostConfig.CapAdd}}  {{.HostConfig.SecurityOpt}}  memoire={{.HostConfig.Memory}}"
+/dlf-db : lecture seule=true  cap_drop=[ALL]  cap_add=[CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER CAP_SETGID CAP_SETUID]  [no-new-privileges:true]  memoire=805306368
+/dlf-app : lecture seule=true  cap_drop=[ALL]  cap_add=[]  [no-new-privileges:true]  memoire=536870912
+/dlf-web : lecture seule=true  cap_drop=[ALL]  cap_add=[CAP_CHOWN CAP_SETGID CAP_SETUID]  [no-new-privileges:true]  memoire=134217728
+
+
+# Dans dlf-app : aucun privilege (CapEff a zero) et impossible d'en obtenir (NoNewPrivs 1)
+PS> docker compose exec dlf-app grep -E "CapEff|NoNewPrivs" /proc/1/status
+CapEff:	0000000000000000
+NoNewPrivs:	1
+
+
+# Quelqu'un qui entrerait dans un conteneur ne pourrait pas modifier les fichiers du site
+PS> docker compose exec dlf-app touch /var/www/html/public/pirate.php
+touch: /var/www/html/public/pirate.php: Read-only file system
+
+PS> docker compose exec dlf-web touch /var/www/html/public/pirate.html
+touch: /var/www/html/public/pirate.html: Read-only file system
+
+
+# Utilisation de la memoire par rapport a la limite fixee
+PS> docker stats --no-stream --format "table {{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}" dlf-db dlf-app dlf-web
+NAME      MEM USAGE / LIMIT   CPU %
+dlf-db    86.6MiB / 768MiB    0.02%
+dlf-app   33.19MiB / 512MiB   0.01%
+dlf-web   9.391MiB / 128MiB   0.00%
+

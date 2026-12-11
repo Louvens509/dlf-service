@@ -1,0 +1,50 @@
+﻿Etape 2 - Ce qui est conserve et ce qui est perdu (11/12/2026)
+
+# Partie 7.1 : ajouter un fichier DANS le conteneur dlf-web
+PS> docker exec dlf-web sh -c "echo 'Bonjour DLF-Service' > /usr/share/nginx/html/test.html"
+
+
+PS> curl.exe -s http://localhost:8081/test.html
+Bonjour DLF-Service
+
+
+# Partie 7.2 : redemarrer, le fichier est conserve
+PS> docker restart dlf-web
+dlf-web
+
+PS> curl.exe -s http://localhost:8081/test.html
+Bonjour DLF-Service
+
+
+# Partie 7.3 : supprimer le conteneur
+PS> docker rm dlf-web
+Error response from daemon: cannot remove container "dlf-web": container is running: stop the container before removing or force remove
+
+PS> docker stop dlf-web
+dlf-web
+
+PS> docker rm dlf-web
+dlf-web
+
+PS> docker ps -a --filter name=dlf-web --format "table {{.Names}}\t{{.Status}}"
+NAMES     STATUS
+
+
+# Partie 7.4 : recreer un conteneur avec le meme nom, le fichier est perdu
+PS> docker run -d --name dlf-web -p 127.0.0.1:8081:80 nginx:alpine
+58b7d9157ab217b3f4138eaa76f19dfcf7d678111f67287c35a7eaa94f1b769c
+
+PS> curl.exe -s -o NUL -w "HTTP %{http_code}" http://localhost:8081/test.html
+HTTP 404
+
+PS> docker images nginx
+IMAGE          ID             DISK USAGE   CONTENT SIZE   EXTRA
+nginx:alpine   15306c4d7466        103MB         29.7MB   U
+
+
+# Les donnees de dlf-db sont dans un volume anonyme, en dehors du conteneur
+PS> docker volume ls
+DRIVER    VOLUME NAME
+local     2181f6fa7eedca0ac3f6df7191751c9b4ca845994e38f29c6313114bdae6dbc5
+local     tp7-visites
+

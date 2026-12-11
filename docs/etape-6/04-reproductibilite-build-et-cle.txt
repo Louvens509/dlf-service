@@ -1,0 +1,28 @@
+﻿Etape 6 - Test de reproductibilite : construction et cle (11/12/2026)
+
+# README, etape 4 : construire les deux images (docker compose build). Ici, les 15 dernieres lignes.
+PS> docker compose build 2>&1 | ForEach-Object { "$_" } | Select-Object -Last 15
+#39 exporting config sha256:75338a0be685e73071fd78daccf8b10bd2fecfc9150779d3f2c91d6439fdc0ff 0.3s done
+#39 exporting attestation manifest sha256:f22f70b38b4a3db67d6a4f5d203204448421d25c7d8bb1f87d3b44e5875057c4
+#39 exporting attestation manifest sha256:f22f70b38b4a3db67d6a4f5d203204448421d25c7d8bb1f87d3b44e5875057c4 0.3s done
+#39 exporting manifest list sha256:d64b558e0e2481987864cdad9dbc615b69f7408c5d130433100027bb4eac1b30
+#39 exporting manifest list sha256:d64b558e0e2481987864cdad9dbc615b69f7408c5d130433100027bb4eac1b30 0.4s done
+#39 naming to docker.io/library/dlf-service-app:1.0
+#39 naming to docker.io/library/dlf-service-app:1.0 0.1s done
+#39 unpacking to docker.io/library/dlf-service-app:1.0
+#39 unpacking to docker.io/library/dlf-service-app:1.0 6.1s done
+#39 DONE 12.6s
+
+#40 [dlf-app] resolving provenance for metadata file
+#40 DONE 0.0s
+ Image dlf-service-web:1.0 Built 
+ Image dlf-service-app:1.0 Built
+
+
+# README, etape 5 : creer la cle APP_KEY (affichee ici en partie seulement), puis l'ecrire dans .env.docker
+PS> $cle = docker compose run --rm --no-deps dlf-app php artisan key:generate --show 2>$null; "Cle obtenue : " + $cle.Substring(0, 14) + "... (" + $cle.Length + " caracteres)"
+Cle obtenue : base64:qeIg0XL... (51 caracteres)
+
+PS> (Select-String .env.docker -Pattern "^APP_KEY=").Line.Substring(0, 22) + "... (remplie)"
+APP_KEY=base64:qeIg0XL... (remplie)
+

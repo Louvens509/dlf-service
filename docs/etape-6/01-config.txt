@@ -1,0 +1,25 @@
+﻿Etape 6 - Verification de compose.yaml (11/12/2026)
+
+# Etape 6 : verifier le fichier compose.yaml avant de l'utiliser (docker compose config)
+PS> docker compose config --quiet; if ($?) { "compose.yaml est valide" }
+compose.yaml est valide
+
+
+# Les services, le volume, les reseaux et les images qu'il declare
+PS> docker compose config --services
+dlf-db
+dlf-app
+dlf-web
+
+PS> docker compose config --volumes
+dlf-db-donnees
+
+PS> docker compose config --networks
+dlf-reseau-db
+dlf-reseau-web
+
+PS> docker compose config --images
+dlf-service-web:1.0
+mariadb:11.4
+dlf-service-app:1.0
+

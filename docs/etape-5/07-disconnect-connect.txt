@@ -1,0 +1,23 @@
+﻿Etape 5 - docker network disconnect puis connect (11/12/2026)
+
+# 9. Experience : debrancher dlf-app du reseau de la base (docker network disconnect)
+PS> docker network disconnect dlf-reseau-db dlf-app
+
+
+PS> docker exec dlf-app sh -c "getent hosts dlf-db || echo 'dlf-app : le nom dlf-db est inconnu'"
+dlf-app : le nom dlf-db est inconnu
+
+PS> curl.exe -s -o NUL -w "L'application sans acces a la base : HTTP %{http_code}" http://localhost:8081/login
+L'application sans acces a la base : HTTP 500
+
+
+# On le rebranche (docker network connect) : tout refonctionne, sans redemarrer aucun conteneur
+PS> docker network connect dlf-reseau-db dlf-app
+
+
+PS> docker exec dlf-app getent hosts dlf-db
+172.21.0.3        dlf-db  dlf-db
+
+PS> curl.exe -s -o NUL -w "L'application de nouveau reliee a la base : HTTP %{http_code}" http://localhost:8081/login
+L'application de nouveau reliee a la base : HTTP 200
+

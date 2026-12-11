@@ -1,0 +1,25 @@
+﻿Etape 5 - Etat des reseaux avant les changements (11/12/2026)
+
+# Avant : un seul reseau (dlf-reseau) pour les trois conteneurs, et le port 3307 de la base est ouvert sur Windows
+PS> docker network ls
+NETWORK ID     NAME         DRIVER    SCOPE
+43b9a8a777a7   bridge       bridge    local
+992d7204639f   dlf-reseau   bridge    local
+2f14395f290c   host         host      local
+36dc8de4baa7   none         null      local
+70e427517058   tp7-reseau   bridge    local
+
+PS> docker network inspect dlf-reseau --format "Conteneurs sur dlf-reseau : {{range .Containers}}{{.Name}} {{end}}"
+Conteneurs sur dlf-reseau : dlf-db dlf-web dlf-app
+
+PS> docker ps --filter name=dlf --format "table {{.Names}}\t{{.Ports}}\t{{.Networks}}"
+NAMES     PORTS                      NETWORKS
+dlf-db    127.0.0.1:3307->3306/tcp   dlf-reseau
+dlf-web   127.0.0.1:8081->80/tcp     dlf-reseau
+dlf-app   9000/tcp                   dlf-reseau
+
+
+# dlf-web peut meme joindre la base, alors qu'il n'en a aucun besoin
+PS> docker exec dlf-web sh -c "nc -z -w 2 dlf-db 3306 && echo 'dlf-web -> dlf-db:3306 : ouvert'"
+dlf-web -> dlf-db:3306 : ouvert
+

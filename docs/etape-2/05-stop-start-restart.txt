@@ -1,0 +1,29 @@
+﻿Etape 2 - Arreter, demarrer, redemarrer (11/12/2026)
+
+# Partie 4 : arreter, demarrer, redemarrer dlf-web
+PS> docker stop dlf-web
+dlf-web
+
+PS> curl.exe -sS -o NUL -w "HTTP %{http_code}" http://localhost:8081
+curl: (7) Failed to connect to localhost:8081 after 5 ms: Could not connect to server
+HTTP 000
+
+PS> docker ps -a --filter name=dlf-web --format "table {{.Names}}\t{{.Status}}"
+NAMES     STATUS
+dlf-web   Exited (0) 1 second ago
+
+PS> docker start dlf-web
+dlf-web
+
+PS> curl.exe -sS -o NUL -w "HTTP %{http_code}" http://localhost:8081
+HTTP 200
+
+PS> docker restart dlf-web
+dlf-web
+
+PS> docker ps --filter name=dlf --format "table {{.Names}}\t{{.Status}}"
+NAMES     STATUS
+dlf-php   Up 6 minutes
+dlf-web   Up 1 second
+dlf-db    Up 6 minutes
+

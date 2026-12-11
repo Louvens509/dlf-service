@@ -1,0 +1,13 @@
+﻿Etape 2 - Liste des images (11/12/2026)
+
+# Partie 1 : les images necessaires a DLF-Service
+PS> docker images
+IMAGE                      ID             DISK USAGE   CONTENT SIZE   EXTRA
+hello-world:latest         d773b3043ff1       25.9kB         9.49kB   U    
+louvensky509/tp7-web:1.0   f39c7787da34       71.5MB         17.4MB   U    
+mariadb:11.4               221c31c85c22        465MB          110MB        
+nginx:alpine               15306c4d7466        103MB         29.7MB   U    
+php:8.4-fpm-alpine         57e11f3282d8        131MB         37.1MB        
+python:3.13-alpine         9ef1a599f863       70.5MB         17.6MB        
+tp7-web:1.0                f39c7787da34       71.5MB         17.4MB   U
+

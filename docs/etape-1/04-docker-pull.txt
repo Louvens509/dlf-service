@@ -1,0 +1,35 @@
+PS> docker pull hello-world ; docker pull nginx:alpine
+Using default tag: latest
+latest: Pulling from library/hello-world
+Digest: sha256:d773b3043ff195081ca084bcc8fa6864d64eb87ae53025ef26286eb397ef89f9
+Status: Downloaded newer image for hello-world:latest
+docker.io/library/hello-world:latest
+alpine: Pulling from library/nginx
+881fc932939e: Pulling fs layer
+f4ebd0cf1851: Pulling fs layer
+430378e043df: Pulling fs layer
+efd59dbee6cb: Pulling fs layer
+d72716520005: Pulling fs layer
+1dbf173d44d8: Pulling fs layer
+a9c6fa43bf1a: Pulling fs layer
+2059805b74b5: Pulling fs layer
+881fc932939e: Already exists
+4778aed48e94: Download complete
+176c7c726bc3: Download complete
+a9c6fa43bf1a: Download complete
+f4ebd0cf1851: Download complete
+efd59dbee6cb: Download complete
+1dbf173d44d8: Download complete
+d72716520005: Download complete
+430378e043df: Download complete
+a9c6fa43bf1a: Pull complete
+430378e043df: Pull complete
+f4ebd0cf1851: Pull complete
+d72716520005: Pull complete
+efd59dbee6cb: Pull complete
+1dbf173d44d8: Pull complete
+2059805b74b5: Download complete
+2059805b74b5: Pull complete
+Digest: sha256:15306c4d74667b1bc983f3683fd35331b2eceb1325c860df6905b568b3a0ebbb
+Status: Downloaded newer image for nginx:alpine
+docker.io/library/nginx:alpine

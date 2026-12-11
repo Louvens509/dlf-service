@@ -1,0 +1,22 @@
+﻿Etape 2 - Journaux des conteneurs (11/12/2026)
+
+# Partie 5.1 : le journal de la base de donnees
+PS> docker logs --tail 5 dlf-db
+2026-12-11  5:20:46 0 [Note] Server socket created on IP: '0.0.0.0', port: '3306'.
+2026-12-11  5:20:46 0 [Note] Server socket created on IP: '::', port: '3306'.
+2026-12-11  5:20:46 0 [Note] mariadbd: Event Scheduler: Loaded 0 events
+2026-12-11  5:20:46 0 [Note] mariadbd: ready for connections.
+Version: '11.4.14-MariaDB-ubu2404'  socket: '/run/mysqld/mysqld.sock'  port: 3306  mariadb.org binary distribution
+
+
+# Partie 5.2 : deux visites de la page, puis le journal du serveur web
+PS> curl.exe -sS -o NUL -w "HTTP %{http_code}" http://localhost:8081
+HTTP 200
+
+PS> curl.exe -sS -o NUL -w "HTTP %{http_code}" http://localhost:8081
+HTTP 200
+
+PS> docker logs --tail 2 dlf-web
+172.17.0.1 - - [11/Dec/2026:05:27:48 +0000] "GET / HTTP/1.1" 200 896 "-" "curl/8.23.0" "-"
+172.17.0.1 - - [11/Dec/2026:05:27:48 +0000] "GET / HTTP/1.1" 200 896 "-" "curl/8.23.0" "-"
+

@@ -1,0 +1,29 @@
+﻿Etape 2 - Configuration de dlf-db avec docker inspect (11/12/2026)
+
+# Partie 5.3 : examiner la configuration de dlf-db
+PS> docker inspect dlf-db --format "{{.State.Status}}"
+running
+
+PS> docker inspect dlf-db --format "{{.Config.Image}}"
+mariadb:11.4
+
+PS> docker inspect dlf-db --format "{{json .HostConfig.PortBindings}}"
+{"3306/tcp":[{"HostIp":"127.0.0.1","HostPort":"3307"}]}
+
+PS> docker inspect dlf-db --format "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}"
+172.17.0.2
+
+PS> docker inspect dlf-db --format "{{json .Mounts}}"
+[{"Type":"volume","Name":"2181f6fa7eedca0ac3f6df7191751c9b4ca845994e38f29c6313114bdae6dbc5","Source":"/var/lib/docker/volumes/2181f6fa7eedca0ac3f6df7191751c9b4ca845994e38f29c6313114bdae6dbc5/_data","Destination":"/var/lib/mysql","Driver":"local","Mode":"","RW":true,"Propagation":""}]
+
+
+# Variables d'environnement (mots de passe masques ici ; docker inspect les affiche EN CLAIR)
+PS> docker inspect dlf-db --format "{{range .Config.Env}}{{println .}}{{end}}"
+MARIADB_PASSWORD=********  (masque dans cette preuve)
+MARIADB_ROOT_PASSWORD=********  (masque dans cette preuve)
+MARIADB_DATABASE=dlf_service
+MARIADB_USER=dlf
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+GOSU_VERSION=1.20
+LANG=C.UTF-8
+MARIADB_VERSION=1:11.4.14+maria~ubu2404

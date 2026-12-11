@@ -1,0 +1,48 @@
+﻿Etape 6 - restart, logs et exec (11/12/2026)
+
+# Redemarrer un seul service (docker compose restart)
+PS> docker compose restart dlf-app
+ Container dlf-app Restarting 
+ Container dlf-app Started
+
+PS> docker compose ps --format "table {{.Name}}\t{{.Status}}"
+NAME      STATUS
+dlf-app   Up 24 seconds (healthy)
+dlf-db    Up About a minute (healthy)
+dlf-web   Up About a minute (healthy)
+
+
+# Les journaux de l'application juste apres le redemarrage (docker compose logs)
+PS> docker compose logs --tail 9 dlf-app
+dlf-app  |   events ......................................................... 9.00ms DONE
+dlf-app  |   routes ........................................................ 52.12ms DONE
+dlf-app  |   views ......................................................... 47.26ms DONE
+dlf-app  | 
+dlf-app  | [11-Dec-2026 14:49:09] NOTICE: [pool www] 'user' directive is ignored when FPM is not running as root
+dlf-app  | [11-Dec-2026 14:49:09] NOTICE: [pool www] 'group' directive is ignored when FPM is not running as root
+dlf-app  | [11-Dec-2026 14:49:09] NOTICE: fpm is running, pid 1
+dlf-app  | [11-Dec-2026 14:49:09] NOTICE: ready to handle connections
+dlf-app  | 172.20.0.3 -  11/Dec/2026:14:49:19 +0000 "GET /index.php" 200
+
+
+# Lancer une commande dans un conteneur en marche (docker compose exec)
+PS> docker compose exec dlf-app whoami
+www-data
+
+PS> docker compose exec dlf-app php artisan about --only=environment
+
+  Environment ................................................................  
+  Application Name ............................................... DLF-Service  
+  Laravel Version .................................................... 13.40.0  
+  PHP Version ......................................................... 8.4.28  
+  Composer Version ......................................................... -  
+  Environment ..................................................... production  
+  Debug Mode ............................................................. OFF  
+  URL ......................................................... localhost:8081  
+  Maintenance Mode ....................................................... OFF  
+  Timezone ............................................ America/Port-au-Prince  
+  Locale .................................................................. fr
+
+PS> docker compose exec dlf-web nginx -v
+nginx version: nginx/1.31.11
+

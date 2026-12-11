@@ -1,0 +1,35 @@
+﻿Etape 4 - Creer le volume nomme dlf-db-donnees (11/12/2026)
+
+# Avant : dlf-db range ses donnees dans un volume ANONYME (un nom en chiffres et lettres)
+PS> docker volume ls
+DRIVER    VOLUME NAME
+local     2181f6fa7eedca0ac3f6df7191751c9b4ca845994e38f29c6313114bdae6dbc5
+local     tp7-visites
+
+PS> docker inspect dlf-db --format "{{range .Mounts}}Type : {{.Type}}   Destination : {{.Destination}}{{end}}"
+Type : volume   Destination : /var/lib/mysql
+
+
+# 1. Creer un volume NOMME pour les donnees de MariaDB
+PS> docker volume create dlf-db-donnees
+dlf-db-donnees
+
+PS> docker volume ls
+DRIVER    VOLUME NAME
+local     2181f6fa7eedca0ac3f6df7191751c9b4ca845994e38f29c6313114bdae6dbc5
+local     dlf-db-donnees
+local     tp7-visites
+
+PS> docker volume inspect dlf-db-donnees
+[
+    {
+        "CreatedAt": "2026-12-11T06:18:07Z",
+        "Driver": "local",
+        "Labels": null,
+        "Mountpoint": "/var/lib/docker/volumes/dlf-db-donnees/_data",
+        "Name": "dlf-db-donnees",
+        "Options": null,
+        "Scope": "local"
+    }
+]
+

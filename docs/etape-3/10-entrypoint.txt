@@ -1,0 +1,14 @@
+﻿Etape 3 - Comportement du script de demarrage (11/12/2026)
+
+# Le script de demarrage (ENTRYPOINT) refuse de lancer l'application sans cle APP_KEY
+PS> docker run --rm --name dlf-test-sans-cle dlf-service-app:1.0
+ERREUR : la variable APP_KEY est vide. Donnez-la au conteneur (fichier .env.docker ou -e APP_KEY=...).
+
+PS> "code de sortie : $LASTEXITCODE"
+code de sortie : 1
+
+
+# Une autre commande que php-fpm passe directement (ici : creer une nouvelle cle)
+PS> docker run --rm dlf-service-app:1.0 php artisan key:generate --show | ForEach-Object { $_.Substring(0, 14) + "... (cle masquee)" }
+base64:q8uRUAD... (cle masquee)
+

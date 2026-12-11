@@ -1,0 +1,72 @@
+﻿Etape 8 - Test 1 : arreter un service essentiel (la base de donnees) (11/12/2026)
+
+# Test 1 : arreter un service essentiel. Etat normal avant la panne
+PS> docker compose ps -a --format "table {{.Name}}\t{{.Status}}"
+NAME      STATUS
+dlf-app   Up 4 minutes (healthy)
+dlf-db    Up 51 seconds (healthy)
+dlf-web   Up 7 minutes (healthy)
+
+PS> foreach ($p in "/up", "/login") { curl.exe -s -o NUL -m 60 -w "http://localhost:8081$p : HTTP %{http_code} en %{time_total} s`n" "http://localhost:8081$p" }
+http://localhost:8081/up : HTTP 200 en 0.009961 s
+http://localhost:8081/login : HTTP 200 en 0.035951 s
+
+
+# Panne : la base de donnees s'arrete (comme si elle plantait)
+PS> docker stop dlf-db
+dlf-db
+
+
+# Symptome : /up repond, mais la page de connexion met 20 secondes puis affiche une erreur 500
+PS> foreach ($p in "/up", "/login") { curl.exe -s -o NUL -m 60 -w "http://localhost:8081$p : HTTP %{http_code} en %{time_total} s`n" "http://localhost:8081$p" }
+http://localhost:8081/up : HTTP 200 en 0.016091 s
+http://localhost:8081/login : HTTP 500 en 20.036786 s
+
+
+# Diagnostic 1 : quel service ne tourne plus ?
+PS> docker compose ps -a --format "table {{.Name}}\t{{.Status}}"
+NAME      STATUS
+dlf-app   Up 5 minutes (healthy)
+dlf-db    Exited (0) 21 seconds ago
+dlf-web   Up 7 minutes (healthy)
+
+
+# Diagnostic 2 : le journal de l'application donne la cause exacte
+PS> docker compose logs dlf-app --no-log-prefix --since 2m 2>&1 | Select-String "SQLSTATE\[\w+\] \[\d+\] .+?(?= at /|$)" | Select-Object -Last 1 | ForEach-Object { "Erreur trouvee dans le journal : " + $_.Matches[0].Value }
+Erreur trouvee dans le journal : SQLSTATE[HY000] [2002] php_network_getaddresses: getaddrinfo for dlf-db failed: Try again
+
+
+# Test 1 : correction. Compose redemarre ce qui manque et attend que tout soit en bonne sante
+PS> docker compose up -d --wait
+ Container dlf-app Running 
+ Container dlf-web Running 
+ Container dlf-db Starting 
+ Container dlf-db Started 
+ Container dlf-db Waiting 
+ Container dlf-db Healthy 
+ Container dlf-app Waiting 
+ Container dlf-app Healthy 
+ Container dlf-app Waiting 
+ Container dlf-web Waiting 
+ Container dlf-db Waiting 
+ Container dlf-web Healthy 
+ Container dlf-db Healthy 
+ Container dlf-app Healthy
+
+PS> docker compose ps -a --format "table {{.Name}}\t{{.Status}}"
+NAME      STATUS
+dlf-app   Up 5 minutes (healthy)
+dlf-db    Up 7 seconds (healthy)
+dlf-web   Up 8 minutes (healthy)
+
+PS> foreach ($p in "/up", "/login") { curl.exe -s -o NUL -m 60 -w "http://localhost:8081$p : HTTP %{http_code} en %{time_total} s`n" "http://localhost:8081$p" }
+http://localhost:8081/up : HTTP 200 en 0.007737 s
+http://localhost:8081/login : HTTP 200 en 0.035481 s
+
+PS> "SELECT (SELECT COUNT(*) FROM customers) AS clients, (SELECT COUNT(*) FROM sales) AS ventes, (SELECT name FROM customers WHERE id = 12) AS client_12;" | docker compose exec -T dlf-db sh -c 'mariadb -u dlf -p$MARIADB_PASSWORD dlf_service -t'
++---------+--------+----------------------+
+| clients | ventes | client_12            |
++---------+--------+----------------------+
+|      11 |    200 | Client Test Étape 4  |
++---------+--------+----------------------+
+

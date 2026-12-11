@@ -1,0 +1,37 @@
+﻿Etape 5 - Probleme rencontre (HTTP 000) et correction (11/12/2026)
+
+# Probleme : HTTP 000. Le reseau donne au "docker run" reste le reseau principal du conteneur (NetworkMode)
+PS> docker inspect dlf-web --format "Reseau principal de dlf-web : {{.HostConfig.NetworkMode}}"
+Reseau principal de dlf-web : dlf-reseau
+
+PS> docker start dlf-web
+Error response from daemon: failed to set up container networking: could not find a network matching network mode dlf-reseau: network dlf-reseau not found
+failed to start containers: dlf-web
+
+
+# Correction : recreer dlf-app et dlf-web directement sur les nouveaux reseaux (ils ne gardent aucune donnee)
+PS> docker rm -f dlf-web dlf-app
+dlf-web
+dlf-app
+
+PS> docker create --name dlf-app --network dlf-reseau-web --env-file .env.docker dlf-service-app:1.0
+c19c147b0d7d95152cd5be8a15d49bb04c353f6fb52c43bd85f45e39f7255987
+
+PS> docker network connect dlf-reseau-db dlf-app
+
+
+PS> docker start dlf-app
+dlf-app
+
+PS> docker run -d --name dlf-web --network dlf-reseau-web -p 127.0.0.1:8081:80 dlf-service-web:1.0
+7610530071c3a696bbf94f5968f4e7ac2df851e06366537d96551974e1d60adc
+
+PS> docker ps --filter name=dlf --format "table {{.Names}}\t{{.Ports}}\t{{.Networks}}"
+NAMES     PORTS                    NETWORKS
+dlf-web   127.0.0.1:8081->80/tcp   dlf-reseau-web
+dlf-app   9000/tcp                 dlf-reseau-db,dlf-reseau-web
+dlf-db    3306/tcp                 dlf-reseau-db
+
+PS> curl.exe -s -o NUL -w "Navigateur -> dlf-web -> dlf-app -> dlf-db : HTTP %{http_code}" http://localhost:8081/login
+Navigateur -> dlf-web -> dlf-app -> dlf-db : HTTP 200
+

@@ -1,0 +1,29 @@
+﻿Etape 4 - docker volume rm (11/12/2026)
+
+# 7. L'ancien volume anonyme ne sert plus (ses donnees sont copiees) : on le supprime
+PS> docker volume ls
+DRIVER    VOLUME NAME
+local     2181f6fa7eedca0ac3f6df7191751c9b4ca845994e38f29c6313114bdae6dbc5
+local     dlf-db-donnees
+local     tp7-visites
+
+PS> docker volume rm 2181f6fa7eedca0ac3f6df7191751c9b4ca845994e38f29c6313114bdae6dbc5
+2181f6fa7eedca0ac3f6df7191751c9b4ca845994e38f29c6313114bdae6dbc5
+
+PS> docker volume ls
+DRIVER    VOLUME NAME
+local     dlf-db-donnees
+local     tp7-visites
+
+
+# docker volume rm REFUSE de supprimer un volume utilise par un conteneur (protection des donnees)
+PS> docker volume rm dlf-db-donnees
+Error response from daemon: remove dlf-db-donnees: volume is in use - [9a99e0fd918182ca0aa6057fe04c98c8f634836cce86aea9f3c39ce4b7ce4f96]
+
+
+# Taille du volume nomme sur le disque
+PS> docker system df -v | Select-String -Pattern "VOLUME NAME|dlf-db-donnees"
+
+VOLUME NAME      LINKS     SIZE
+dlf-db-donnees   1         172MB
+

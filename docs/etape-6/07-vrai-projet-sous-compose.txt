@@ -1,0 +1,62 @@
+﻿Etape 6 - Le vrai projet sous Compose, avec ses donnees (11/12/2026)
+
+# Retour au vrai projet. 1. Compose cree son volume, ses reseaux et ses conteneurs, sans rien demarrer
+PS> docker compose up --no-start
+ Network dlf-reseau-db Creating 
+ Network dlf-reseau-web Creating 
+ Volume dlf-db-donnees Creating 
+ Volume dlf-db-donnees Created 
+ Network dlf-reseau-db Created 
+ Container dlf-db Creating 
+ Network dlf-reseau-web Created 
+ Container dlf-db Created 
+ Container dlf-app Creating 
+ Container dlf-app Created 
+ Container dlf-web Creating 
+ Container dlf-web Created
+
+
+# 2. On remet les donnees sauvegardees dans le volume tout neuf cree par Compose
+PS> docker run --rm -v dlf-db-sauvegarde:/source:ro -v dlf-db-donnees:/cible nginx:alpine sh -c "cp -a /source/. /cible/ && echo volume dlf-db-donnees : $(du -s /cible | cut -f1) Ko, $(find /cible | wc -l) fichiers"
+volume dlf-db-donnees : 156068 Ko, 256 fichiers
+
+
+# 3. Demarrage de toute l'application
+PS> docker compose up -d --wait
+ Container dlf-db Starting 
+ Container dlf-db Started 
+ Container dlf-db Waiting 
+ Container dlf-db Healthy 
+ Container dlf-app Starting 
+ Container dlf-app Started 
+ Container dlf-app Waiting 
+ Container dlf-app Healthy 
+ Container dlf-web Starting 
+ Container dlf-web Started 
+ Container dlf-app Waiting 
+ Container dlf-web Waiting 
+ Container dlf-db Waiting 
+ Container dlf-app Healthy 
+ Container dlf-db Healthy 
+ Container dlf-web Healthy
+
+PS> docker compose ps --format "table {{.Name}}\t{{.Status}}\t{{.Ports}}"
+NAME      STATUS                    PORTS
+dlf-app   Up 13 seconds (healthy)   9000/tcp
+dlf-db    Up 25 seconds (healthy)   3306/tcp
+dlf-web   Up 7 seconds (healthy)    127.0.0.1:8081->80/tcp
+
+
+# 4. Les donnees d'avant Compose sont toujours la (client cree a l'Etape 4)
+PS> "SELECT id, name, created_at FROM customers WHERE id = 12; SELECT (SELECT COUNT(*) FROM customers) AS clients, (SELECT COUNT(*) FROM sales) AS ventes;" | docker compose exec -T dlf-db sh -c 'mariadb -u dlf -p$MARIADB_PASSWORD dlf_service -t'
++----+----------------------+---------------------+
+| id | name                 | created_at          |
++----+----------------------+---------------------+
+| 12 | Client Test Étape 4  | 2026-12-11 01:22:35 |
++----+----------------------+---------------------+
++---------+--------+
+| clients | ventes |
++---------+--------+
+|      11 |    200 |
++---------+--------+
+

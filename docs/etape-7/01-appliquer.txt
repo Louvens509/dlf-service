@@ -1,0 +1,29 @@
+﻿Etape 7 - Application des mesures de securite (11/12/2026)
+
+# Etape 7 : appliquer les nouvelles regles de securite de compose.yaml. Compose recree les 3 conteneurs.
+PS> docker compose up -d --wait
+ Container dlf-db Recreate 
+ Container dlf-db Recreated 
+ Container dlf-app Recreate 
+ Container dlf-app Recreated 
+ Container dlf-web Recreate 
+ Container dlf-web Recreated 
+ Container dlf-db Starting 
+ Container dlf-db Started 
+ Container dlf-db Waiting 
+ Container dlf-db Healthy 
+ Container dlf-app Starting 
+ Container dlf-app Started 
+ Container dlf-app Waiting 
+ Container dlf-app Error dependency dlf-app failed to start
+ Container dlf-web not started: condition "service_healthy" of service "dlf-app" not met 
+dependency failed to start: container dlf-app is unhealthy
+
+PS> docker compose ps --format "table {{.Name}}\t{{.Status}}\t{{.Ports}}"
+NAME      STATUS                           PORTS
+dlf-app   Up 1 second (health: starting)   9000/tcp
+dlf-db    Up About a minute (healthy)      3306/tcp
+
+PS> curl.exe -s -o NUL -w "http://localhost:8081/login : HTTP %{http_code}" http://localhost:8081/login
+http://localhost:8081/login : HTTP 000
+

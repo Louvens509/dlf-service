@@ -1,0 +1,41 @@
+﻿Etape 4 - Passer la base dlf-db du volume anonyme au volume nomme (11/12/2026)
+
+# 2. Retenir le nom de l'ancien volume anonyme, puis arreter la base proprement
+PS> $ancien = docker inspect dlf-db --format "{{range .Mounts}}{{.Name}}{{end}}"; "ancien volume : $ancien"
+ancien volume : 2181f6fa7eedca0ac3f6df7191751c9b4ca845994e38f29c6313114bdae6dbc5
+
+PS> docker stop dlf-db
+dlf-db
+
+
+# 3. Copier les fichiers de la base vers le volume nomme (conteneur temporaire, supprime tout seul grace a --rm)
+PS> docker run --rm -v "${ancien}:/ancien:ro" -v dlf-db-donnees:/nouveau mariadb:11.4 sh -c "cp -a /ancien/. /nouveau/ && ls -m /nouveau"
+aria_log.00000001, aria_log_control, dlf_service, ib_buffer_pool, ib_logfile0,
+ibdata1, mariadb_upgrade_info, multi-master.info, mysql, performance_schema,
+sys, undo001, undo002, undo003
+
+
+# 4. Supprimer l'ancien conteneur (son volume anonyme reste sur le disque)
+PS> docker rm dlf-db
+dlf-db
+
+
+# 5. Recreer dlf-db en branchant le volume nomme sur /var/lib/mysql (-v nom-du-volume:dossier)
+PS> docker run -d --name dlf-db --network dlf-reseau --env-file .env.db -v dlf-db-donnees:/var/lib/mysql -p 127.0.0.1:3307:3306 mariadb:11.4
+9a99e0fd918182ca0aa6057fe04c98c8f634836cce86aea9f3c39ce4b7ce4f96
+
+PS> docker inspect dlf-db --format "{{range .Mounts}}Type : {{.Type}}   Nom : {{.Name}}   Destination : {{.Destination}}{{end}}"
+Type : volume   Nom : dlf-db-donnees   Destination : /var/lib/mysql
+
+
+# 6. L'application retrouve toutes ses donnees
+PS> curl.exe -s -o NUL -w "HTTP %{http_code}" http://localhost:8081/login
+HTTP 200
+
+PS> "SELECT (SELECT COUNT(*) FROM customers) AS clients, (SELECT COUNT(*) FROM sales) AS ventes, (SELECT COUNT(*) FROM products) AS produits;" | docker exec -i dlf-db sh -c 'mariadb -u dlf -p$MARIADB_PASSWORD dlf_service -t'
++---------+--------+----------+
+| clients | ventes | produits |
++---------+--------+----------+
+|      10 |    200 |        8 |
++---------+--------+----------+
+

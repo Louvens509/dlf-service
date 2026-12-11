@@ -1,0 +1,54 @@
+# Fichiers et dossiers qui n'entrent JAMAIS dans les images Docker (envoyés à "docker build")
+
+# Secrets et réglages du PC : donnés au conteneur au démarrage, jamais copiés dans l'image
+.env
+.env.*
+!.env.example
+!.env.docker.example
+auth.json
+
+# Dépendances : elles sont réinstallées proprement dans l'image
+vendor
+node_modules
+
+# Fichiers générés sur le PC (l'image les refait elle-même)
+public/build
+public/hot
+public/storage
+public/fonts-manifest.dev.json
+resources/js/actions
+resources/js/routes
+resources/js/wayfinder
+bootstrap/cache/*.php
+bootstrap/ssr
+
+# Données locales : base SQLite, journaux, sessions, caches (peuvent contenir de vraies données)
+database/*.sqlite*
+storage/app/**
+storage/framework/**
+storage/logs/**
+storage/inertia-devtools
+storage/pail
+storage/*.key
+
+# Outils, tests et documents : inutiles pour faire tourner l'application
+.git
+.github
+.claude
+.idea
+.vscode
+tests
+docs
+README.md
+scripts
+phpunit.xml
+.phpunit.cache
+.phpunit.result.cache
+*.png
+Dockerfile
+.dockerignore
+compose.yaml
+docker-compose.yml
+
+# Sauvegardes de la base (contiennent les vraies données)
+sauvegardes

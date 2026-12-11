@@ -1,0 +1,165 @@
+# Docker Compose de DLF-Service (projet final Docker, BTI, groupe 5)
+#
+# Démarre les trois services de l'application avec une seule commande :
+#   dlf-web : Nginx, la seule porte d'entrée (http://localhost:8081)
+#   dlf-app : l'application Laravel exécutée par PHP-FPM
+#   dlf-db  : la base de données MariaDB, avec ses données dans un volume nommé
+#
+# Avant le premier démarrage : créer .env.docker et .env.db à partir des fichiers .example
+# (voir README.md). Ensuite, dans le dossier Louvensky-app :
+#   docker compose up -d --build     construire les images et tout démarrer
+#   docker compose ps                voir l'état et la santé des services
+#   docker compose down              tout arrêter (les données restent dans le volume)
+#
+# Aucun secret dans ce fichier : les mots de passe et la clé APP_KEY sont dans .env.docker et
+# .env.db, deux fichiers qui ne sont jamais publiés (voir .gitignore).
+
+# Nom du projet : il préfixe les objets créés par Compose et reste le même quel que soit le dossier
+name: dlf-service
+
+services:
+
+  # 1. Base de données
+  dlf-db:
+    # Image officielle, version fixée (pas "latest") pour que tout le monde ait la même
+    image: mariadb:11.4
+    container_name: dlf-db
+    # MARIADB_ROOT_PASSWORD, MARIADB_DATABASE, MARIADB_USER, MARIADB_PASSWORD
+    env_file: .env.db
+    volumes:
+      # Les fichiers de MariaDB vivent dans le volume : supprimer le conteneur ne perd rien
+      - dlf-db-donnees:/var/lib/mysql
+    networks:
+      - dlf-reseau-db
+    # Aucun "ports:" : la base n'est jamais ouverte sur la machine hôte
+    healthcheck:
+      # Script fourni par l'image MariaDB : vrai quand le serveur accepte les connexions
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    # Sécurité (Étape 7) : système de fichiers en lecture seule, sauf le volume et deux dossiers temporaires
+    read_only: true
+    tmpfs:
+      - /run/mysqld
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      # Le script de démarrage, lancé en root, donne les fichiers à l'utilisateur mysql puis passe à cet
+      # utilisateur (gosu) : il ne garde que ces droits-là
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+
+  # 2. Application Laravel (PHP-FPM)
+  dlf-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: application
+    image: dlf-service-app:1.0
+    container_name: dlf-app
+    # APP_KEY, APP_URL, DB_PASSWORD, DLF_SEED... Le reste (DB_HOST=dlf-db, etc.) est dans l'image.
+    env_file: .env.docker
+    networks:
+      # Le seul service branché sur les deux réseaux : il reçoit les pages de Nginx et parle à la base
+      - dlf-reseau-web
+      - dlf-reseau-db
+    depends_on:
+      dlf-db:
+        # On attend que la base soit EN BONNE SANTÉ, pas seulement démarrée
+        condition: service_healthy
+    healthcheck:
+      # PHP-FPM n'ouvre son port 9000 qu'après les migrations : port ouvert = application prête
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    restart: unless-stopped
+    # Sécurité (Étape 7). L'application tourne déjà avec www-data (Dockerfile) : elle n'a besoin d'aucun
+    # droit particulier. Ses données sont dans la base : rien à garder dans le conteneur.
+    read_only: true
+    tmpfs:
+      - /tmp
+      # caches que Laravel refait à chaque démarrage (vues compilées, configuration, routes).
+      # uid=82,gid=82 : ils appartiennent à www-data, sinon l'application ne peut pas y écrire
+      - /var/www/html/storage/framework/views:uid=82,gid=82,mode=0755
+      - /var/www/html/bootstrap/cache:uid=82,gid=82,mode=0755
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  # 3. Serveur web Nginx
+  dlf-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: web
+    image: dlf-service-web:1.0
+    container_name: dlf-web
+    ports:
+      # Le seul port publié, et seulement pour ce PC (127.0.0.1), pas pour tout le réseau Wi-Fi
+      - "127.0.0.1:8081:80"
+    networks:
+      - dlf-reseau-web
+    depends_on:
+      dlf-app:
+        condition: service_healthy
+    healthcheck:
+      # /up est la page de santé de Laravel : elle traverse Nginx puis PHP-FPM
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/up"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    # Sécurité (Étape 7)
+    read_only: true
+    tmpfs:
+      - /run
+      - /var/cache/nginx
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      # Le processus principal de Nginx (root) prépare ses dossiers temporaires puis lance les
+      # processus qui répondent aux visiteurs avec l'utilisateur limité nginx
+      - CHOWN
+      - SETGID
+      - SETUID
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+volumes:
+  dlf-db-donnees:
+    # Nom fixe : le même que celui créé à l'Étape 4 (sinon Compose l'appellerait dlf-service_dlf-db-donnees)
+    name: dlf-db-donnees
+
+networks:
+  dlf-reseau-web:
+    name: dlf-reseau-web
+  dlf-reseau-db:
+    name: dlf-reseau-db
+    # Réseau interne : aucune sortie vers Internet pour la base (comme à l'Étape 5)
+    internal: true

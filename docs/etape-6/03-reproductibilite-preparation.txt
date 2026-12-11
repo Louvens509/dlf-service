@@ -1,0 +1,32 @@
+﻿Etape 6 - Test de reproductibilite : preparation selon le README (11/12/2026)
+
+# Test de reproductibilite : une copie NEUVE du depot, dans un autre dossier, en suivant seulement le README
+PS> Set-Location C:\wamp64\www\Louvensky\test-reproductibilite\Louvensky-app
+
+
+PS> foreach ($f in "vendor", "node_modules", "public\build", ".env", ".env.docker", ".env.db") { "{0,-14} present : {1}" -f $f, (Test-Path $f) }
+vendor         present : False
+node_modules   present : False
+public\build   present : False
+.env           present : False
+.env.docker    present : False
+.env.db        present : False
+
+
+# README, etape 2 : creer les deux fichiers de configuration a partir des modeles
+PS> Copy-Item .env.db.example .env.db
+
+
+PS> Copy-Item .env.docker.example .env.docker
+
+
+
+# README, etape 3 : choisir les mots de passe (ici remplis par un petit script, pour ne pas les montrer)
+PS> Select-String -Path .env.db, .env.docker -Pattern "^(MARIADB_ROOT_PASSWORD|MARIADB_PASSWORD|DB_PASSWORD)=" | ForEach-Object { "{0,-12} {1}" -f $_.Filename, ($_.Line -replace "=.+", "=******** (rempli)") }
+.env.db      MARIADB_ROOT_PASSWORD=******** (rempli)
+.env.db      MARIADB_PASSWORD=******** (rempli)
+.env.docker  DB_PASSWORD=******** (rempli)
+
+PS> $a = (Select-String .env.db -Pattern "^MARIADB_PASSWORD=(.+)").Matches[0].Groups[1].Value; $b = (Select-String .env.docker -Pattern "^DB_PASSWORD=(.+)").Matches[0].Groups[1].Value; "DB_PASSWORD identique a MARIADB_PASSWORD : " + ($a -ceq $b)
+DB_PASSWORD identique a MARIADB_PASSWORD : True
+

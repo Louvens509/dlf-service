@@ -1,0 +1,52 @@
+﻿Etape 7 - Ports, images de confiance et couche modifiable (11/12/2026)
+
+
+# Ports : un seul port publie (Nginx), et seulement pour ce PC (127.0.0.1)
+PS> docker compose ps --format "table {{.Name}}\t{{.Ports}}"
+NAME      PORTS
+dlf-app   9000/tcp
+dlf-db    3306/tcp
+dlf-web   127.0.0.1:8081->80/tcp
+
+
+# Images : seulement des images officielles, avec une version fixee (jamais "latest")
+PS> Select-String -Path Dockerfile -Pattern "^FROM|^COPY --from=composer" | ForEach-Object { $_.Line }
+FROM php:8.4-cli-alpine AS construction
+COPY --from=composer/composer:2-bin /composer /usr/bin/composer
+FROM nginx:1.31-alpine AS web
+FROM php:8.4-fpm-alpine AS application
+
+PS> docker compose config --images
+dlf-service-web:1.0
+mariadb:11.4
+dlf-service-app:1.0
+
+
+# Docker Hub confirme que ce sont des images officielles (jusqu'a 5 essais par image : la connexion mobile coupe parfois)
+PS> foreach ($i in "mariadb", "nginx", "php") { for ($t = 1; $t -le 5; $t++) { $r = docker search --filter is-official=true --limit 1 --format "{{.Name}} | image officielle : {{.IsOfficial}} | etoiles : {{.StarCount}}" $i 2>$null; if ($r) { $r; break } } }
+mariadb | image officielle : [OK] | etoiles : 6121
+nginx | image officielle : [OK] | etoiles : 21447
+php | image officielle : [OK] | etoiles : 7892
+
+
+# Empreinte exacte (digest) des images de base presentes sur ce PC
+PS> docker images --digests --format "{{.Repository}}:{{.Tag}}  {{.Digest}}" | Select-String "^(mariadb|nginx|php)" | ForEach-Object { $_.Line }
+nginx:alpine  sha256:15306c4d74667b1bc983f3683fd35331b2eceb1325c860df6905b568b3a0ebbb
+php:8.4-fpm-alpine  sha256:57e11f3282d8978c74629518f5cce25014e8bd9e82f5d3544ca331950b5573c5
+mariadb:11.4  sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476
+
+
+# Couche modifiable : avec read_only, les conteneurs n'y ecrivent plus rien (docker diff ne montre aucun changement)
+PS> foreach ($c in "dlf-db", "dlf-app", "dlf-web") { $n = @(docker diff $c).Count; "{0,-8} fichiers modifies dans la couche du conteneur : {1}" -f $c, $n }
+dlf-db   fichiers modifies dans la couche du conteneur : 0
+dlf-app  fichiers modifies dans la couche du conteneur : 0
+dlf-web  fichiers modifies dans la couche du conteneur : 0
+
+
+# Les donnees de la base sont dans le volume nomme, en dehors du conteneur
+PS> docker inspect dlf-db --format "{{range .Mounts}}{{.Type}} {{.Name}} monte sur {{.Destination}}{{end}}"
+volume dlf-db-donnees monte sur /var/lib/mysql
+
+PS> docker volume inspect dlf-db-donnees --format "{{.Name}} | pilote {{.Driver}} | projet {{index .Labels \"com.docker.compose.project\"}}"
+dlf-db-donnees | pilote local | projet dlf-service
+

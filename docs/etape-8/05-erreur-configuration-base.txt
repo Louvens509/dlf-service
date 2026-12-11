@@ -1,0 +1,77 @@
+﻿Etape 8 - Test 2 : erreur de configuration de la connexion a la base (DB_HOST) (11/12/2026)
+
+# Test 2 : erreur de configuration. Quelqu'un ajoute a la fin de .env.docker le reglage habituel de Laravel hors Docker :
+PS> Get-Content .env.docker -Tail 2
+# Erreur volontaire du Test 2 (Etape 8)
+DB_HOST=127.0.0.1
+
+
+# Compose voit que la configuration de dlf-app a change et recree le conteneur
+PS> docker compose up -d dlf-app
+ Container dlf-db Running 
+ Container dlf-app Recreate 
+ Container dlf-app Recreated 
+ Container dlf-db Waiting 
+ Container dlf-db Healthy 
+ Container dlf-app Starting 
+ Container dlf-app Started
+
+
+# Symptome : le site ne repond plus. 502 = Nginx n'arrive pas a joindre PHP-FPM, qui ne demarre pas
+PS> foreach ($p in "/up", "/login") { curl.exe -s -o NUL -m 60 -w "http://localhost:8081$p : HTTP %{http_code} en %{time_total} s`n" "http://localhost:8081$p" }
+http://localhost:8081/up : HTTP 502 en 0.005147 s
+http://localhost:8081/login : HTTP 502 en 0.008230 s
+
+PS> docker compose ps -a --format "table {{.Name}}\t{{.Status}}"
+NAME      STATUS
+dlf-app   Up 26 seconds (health: starting)
+dlf-db    Up 2 minutes (healthy)
+dlf-web   Up 10 minutes (healthy)
+
+
+# Diagnostic 1 : le journal de dlf-app montre l'erreur, et le script de demarrage qui reessaie
+PS> docker compose logs dlf-app --no-log-prefix 2>&1 | Select-String "SQLSTATE\[\w+\] \[\d+\] [^(]+|chec de migrate" | Select-Object -Last 2 | ForEach-Object { $m = $_.Matches[0].Value.Trim(); if ($m -like 'SQLSTATE*') { "Erreur : " + $m } else { $_.Line.Trim() } }
+Erreur : SQLSTATE[HY000] [2002] Connection refused
+Échec de migrate (cause : voir le message ci-dessus). Nouvel essai dans 2 secondes (12/30)...
+
+
+# Diagnostic 2 : quelle adresse le conteneur utilise-t-il ? 127.0.0.1 = le conteneur lui-meme, ou il n'y a pas de MariaDB
+PS> docker compose exec dlf-app sh -c "echo DB_HOST=$DB_HOST; getent hosts dlf-db"
+DB_HOST=127.0.0.1
+172.20.0.2        dlf-db  dlf-db
+
+
+# Test 2 : correction. On retire la ligne fausse : DB_HOST reprend la valeur de l'image (dlf-db), puis on recree dlf-app
+PS> Get-Content .env.docker -Tail 2
+# E-mails : "log" = Ã©crits dans les journaux du conteneur (docker logs dlf-app), rien ne part
+MAIL_MAILER=log
+
+PS> if (Select-String -Path .env.docker -Pattern '^DB_HOST=' -Quiet) { 'DB_HOST est encore dans .env.docker' } else { 'Plus de DB_HOST dans .env.docker : valeur de l''image utilisee' }
+Plus de DB_HOST dans .env.docker : valeur de l'image utilisee
+
+PS> docker compose up -d --wait dlf-app
+ Container dlf-db Running 
+ Container dlf-app Recreate 
+ Container dlf-app Recreated 
+ Container dlf-db Waiting 
+ Container dlf-db Healthy 
+ Container dlf-app Starting 
+ Container dlf-app Started 
+ Container dlf-db Waiting 
+ Container dlf-app Waiting 
+ Container dlf-db Healthy 
+ Container dlf-app Healthy
+
+PS> docker compose ps -a --format "table {{.Name}}\t{{.Status}}"
+NAME      STATUS
+dlf-app   Up 6 seconds (healthy)
+dlf-db    Up 2 minutes (healthy)
+dlf-web   Up 10 minutes (healthy)
+
+PS> foreach ($p in "/up", "/login") { curl.exe -s -o NUL -m 60 -w "http://localhost:8081$p : HTTP %{http_code} en %{time_total} s`n" "http://localhost:8081$p" }
+http://localhost:8081/up : HTTP 200 en 0.011112 s
+http://localhost:8081/login : HTTP 200 en 0.090808 s
+
+PS> docker compose exec dlf-app printenv DB_HOST
+dlf-db
+

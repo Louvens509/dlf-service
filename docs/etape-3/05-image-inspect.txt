@@ -1,0 +1,34 @@
+﻿Etape 3 - docker image inspect (11/12/2026)
+
+# docker image inspect : ce que le Dockerfile a mis dans l'image
+PS> docker image inspect dlf-service-app:1.0 --format "Utilisateur : {{.Config.User}}   Dossier de travail : {{.Config.WorkingDir}}"
+Utilisateur : www-data   Dossier de travail : /var/www/html
+
+PS> docker image inspect dlf-service-app:1.0 --format "ENTRYPOINT : {{json .Config.Entrypoint}}   CMD : {{json .Config.Cmd}}   Ports : {{json .Config.ExposedPorts}}"
+ENTRYPOINT : ["dlf-entrypoint"]   CMD : ["php-fpm"]   Ports : {"9000/tcp":{}}
+
+PS> docker image inspect dlf-service-app:1.0 --format "Systeme : {{.Os}}/{{.Architecture}}   Couches : {{len .RootFS.Layers}}"
+Systeme : linux/amd64   Couches : 19
+
+
+# Nos variables d'environnement : aucune cle ni aucun mot de passe
+PS> docker image inspect dlf-service-app:1.0 --format "{{range .Config.Env}}{{println .}}{{end}}" | Select-String -Pattern "^(APP_|LOG_|DB_|SESSION|CACHE|QUEUE|MAIL|DLF_)"
+
+APP_NAME=DLF-Service
+APP_ENV=production
+APP_DEBUG=false
+APP_LOCALE=fr
+LOG_CHANNEL=stderr
+LOG_LEVEL=info
+DB_CONNECTION=mariadb
+DB_HOST=dlf-db
+DB_PORT=3306
+DB_DATABASE=dlf_service
+DB_USERNAME=dlf
+SESSION_DRIVER=database
+CACHE_STORE=database
+QUEUE_CONNECTION=sync
+MAIL_MAILER=log
+DLF_MIGRATE=true
+DLF_SEED=false
+

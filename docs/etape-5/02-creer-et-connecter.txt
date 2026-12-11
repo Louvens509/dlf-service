@@ -1,0 +1,28 @@
+﻿Etape 5 - Creer les reseaux et y brancher les conteneurs (11/12/2026)
+
+# 1. Deux reseaux personnalises : dlf-reseau-web (web et application) et dlf-reseau-db (application et base)
+PS> docker network create dlf-reseau-web
+d4541a91c26a6ad9e6ab3854729d9eaae18ede78f27fd84ab5a6c5c945fe1f1d
+
+
+# --internal : le reseau de la base n'a aucune sortie vers Internet
+PS> docker network create --internal dlf-reseau-db
+8073324d19853a21344fe9108ac4bb548eabdc2aa1ad3585abaa16d7e5a6da9f
+
+
+# 2. Brancher les conteneurs : dlf-app est le seul sur les deux reseaux
+PS> docker network connect dlf-reseau-web dlf-web
+
+
+PS> docker network connect dlf-reseau-web dlf-app
+
+
+PS> docker network connect dlf-reseau-db dlf-app
+
+
+PS> docker network ls --filter name=dlf
+NETWORK ID     NAME             DRIVER    SCOPE
+992d7204639f   dlf-reseau       bridge    local
+8073324d1985   dlf-reseau-db    bridge    local
+d4541a91c26a   dlf-reseau-web   bridge    local
+

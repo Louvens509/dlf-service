@@ -1,0 +1,40 @@
+﻿Etape 5 - Isolation et ports publies (11/12/2026)
+
+# 7. Isolation : dlf-web n'est pas sur dlf-reseau-db, il ne trouve pas la base
+PS> docker exec dlf-web sh -c "getent hosts dlf-db || echo 'dlf-web : le nom dlf-db est inconnu'"
+dlf-web : le nom dlf-db est inconnu
+
+PS> $ipdb = docker inspect dlf-db --format "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}"; docker exec dlf-web sh -c "nc -z -w 3 $ipdb 3306 && echo ouvert || echo 'meme avec son adresse (${ipdb}:3306), dlf-web ne joint pas la base'"
+meme avec son adresse (172.21.0.3:3306), dlf-web ne joint pas la base
+
+
+# Un conteneur hors des reseaux du projet ne trouve pas non plus la base
+PS> docker run --rm nginx:alpine sh -c "getent hosts dlf-db || echo 'reseau par defaut : le nom dlf-db est inconnu'"
+reseau par defaut : le nom dlf-db est inconnu
+
+
+# Le reseau de la base est interne : aucune sortie vers Internet
+PS> docker run --rm --network dlf-reseau-db nginx:alpine sh -c "nc -z -w 3 1.1.1.1 443 && echo 'Internet joignable' || echo 'depuis dlf-reseau-db : Internet injoignable'"
+depuis dlf-reseau-db : Internet injoignable
+
+
+# 8. Ports : seul dlf-web est publie, et seulement pour ce PC (127.0.0.1)
+PS> docker ps --filter name=dlf --format "table {{.Names}}\t{{.Ports}}"
+NAMES     PORTS
+dlf-web   127.0.0.1:8081->80/tcp
+dlf-app   9000/tcp
+dlf-db    3306/tcp
+
+PS> docker port dlf-web
+80/tcp -> 127.0.0.1:8081
+
+PS> & { foreach ($c in "dlf-app", "dlf-db") { $p = docker port $c; if (-not $p) { "$c : aucun port publie sur Windows" } else { $p } } }
+dlf-app : aucun port publie sur Windows
+dlf-db : aucun port publie sur Windows
+
+PS> & { $t = New-Object Net.Sockets.TcpClient; try { $t.Connect("127.0.0.1", 3307); "127.0.0.1:3307 : ouvert" } catch { "Depuis Windows, 127.0.0.1:3307 (ancien port de la base) : connexion refusee" } finally { $t.Close() } }
+Depuis Windows, 127.0.0.1:3307 (ancien port de la base) : connexion refusee
+
+PS> curl.exe -s -o NUL -w "Depuis Windows, 127.0.0.1:8081 (dlf-web) repond : HTTP %{http_code}" http://127.0.0.1:8081/login
+Depuis Windows, 127.0.0.1:8081 (dlf-web) repond : HTTP 200
+

@@ -1,0 +1,33 @@
+﻿Etape 8 - Extension : sauvegarde et restauration de la base (11/12/2026)
+
+# Extension : sauvegarde et restauration de la base. 1. Sauvegarder dans un fichier (dossier sauvegardes, exclu de Git et des images)
+PS> cmd /c 'docker compose exec -T dlf-db sh -c "mariadb-dump --no-tablespaces -u dlf -p$MARIADB_PASSWORD dlf_service" > sauvegardes\dlf-service-2026-12-11.sql'
+
+
+PS> $f = Get-Item sauvegardes\dlf-service-2026-12-11.sql; "{0} : {1:N0} Ko, {2} tables, dump termine : {3}" -f $f.Name, ($f.Length / 1KB), (Select-String -Path $f -Pattern '^CREATE TABLE').Count, [bool](Select-String -Path $f -Pattern '^-- Dump completed' -Quiet)
+dlf-service-2026-12-11.sql : 167 Ko, 22 tables, dump termine : True
+
+
+# 2. Un accident : quelqu'un supprime un client
+PS> "DELETE FROM customers WHERE id = 12;" | docker compose exec -T dlf-db sh -c 'mariadb -u dlf -p$MARIADB_PASSWORD dlf_service'
+
+
+PS> "SELECT (SELECT COUNT(*) FROM customers) AS clients, (SELECT COUNT(*) FROM sales) AS ventes, (SELECT name FROM customers WHERE id = 12) AS client_12;" | docker compose exec -T dlf-db sh -c 'mariadb -u dlf -p$MARIADB_PASSWORD dlf_service -t'
++---------+--------+-----------+
+| clients | ventes | client_12 |
++---------+--------+-----------+
+|      10 |    200 | NULL      |
++---------+--------+-----------+
+
+
+# 3. Restauration : le fichier est renvoye dans la base
+PS> cmd /c 'docker compose exec -T dlf-db sh -c "mariadb -u dlf -p$MARIADB_PASSWORD dlf_service" < sauvegardes\dlf-service-2026-12-11.sql'
+
+
+PS> "SELECT (SELECT COUNT(*) FROM customers) AS clients, (SELECT COUNT(*) FROM sales) AS ventes, (SELECT name FROM customers WHERE id = 12) AS client_12;" | docker compose exec -T dlf-db sh -c 'mariadb -u dlf -p$MARIADB_PASSWORD dlf_service -t'
++---------+--------+----------------------+
+| clients | ventes | client_12            |
++---------+--------+----------------------+
+|      11 |    200 | Client Test Étape 4  |
++---------+--------+----------------------+
+

@@ -1,0 +1,78 @@
+﻿Etape 3 - Journal du conteneur dlf-app au demarrage (11/12/2026), sans les lignes vides
+PS> docker logs dlf-app 2>&1 | ForEach-Object { "$_" } | Where-Object { $_.Trim() -and $_ -cnotmatch "RUNNING|Preparing|Creating migration" }
+   INFO  Running migrations.  
+  0001_01_01_000000_create_users_table ......................... 339.05ms DONE
+  0001_01_01_000001_create_cache_table ......................... 181.90ms DONE
+  0001_01_01_000002_create_jobs_table .......................... 321.57ms DONE
+  2024_01_01_000000_create_passkeys_table ...................... 261.49ms DONE
+  2025_08_14_170933_add_two_factor_columns_to_users_table ...... 193.38ms DONE
+  2026_12_02_162722_create_products_table ....................... 32.67ms DONE
+  2026_12_02_162723_create_product_variants_table .............. 117.21ms DONE
+  2026_12_08_100000_create_customers_and_suppliers_tables ...... 180.98ms DONE
+  2026_12_08_100100_create_sales_tables ........................ 570.07ms DONE
+  2026_12_08_100200_create_purchases_tables .................... 529.83ms DONE
+  2026_12_08_100300_create_stock_movements_table ............... 245.06ms DONE
+  2026_12_08_100400_create_expenses_table ...................... 153.84ms DONE
+  2026_12_08_100500_create_settings_table ....................... 23.54ms DONE
+  2026_12_09_100000_add_access_columns_to_users_table ........... 90.16ms DONE
+  2026_12_09_100100_add_payment_reference_to_sales_table ........ 42.68ms DONE
+  2026_12_09_110000_add_role_to_users_and_link_customers ....... 212.49ms DONE
+   INFO  Seeding database.  
+  Database\Seeders\DemoBusinessSeeder ......................... 10,093 ms DONE  
+   INFO  Caching framework bootstrap, configuration, and metadata.  
+  config ........................................................ 41.20ms DONE
+  events ......................................................... 3.16ms DONE
+  routes ........................................................ 47.93ms DONE
+  views ......................................................... 65.06ms DONE
+[11-Dec-2026 05:56:02] NOTICE: [pool www] 'user' directive is ignored when FPM is not running as root
+[11-Dec-2026 05:56:02] NOTICE: [pool www] 'group' directive is ignored when FPM is not running as root
+[11-Dec-2026 05:56:02] NOTICE: fpm is running, pid 1
+[11-Dec-2026 05:56:02] NOTICE: ready to handle connections
+172.19.0.4 -  11/Dec/2026:05:56:26 +0000 "GET /index.php" 200
+
+
+# Journal complet (avec les lignes vides)
+PS> docker logs dlf-app
+
+   INFO  Preparing database.  
+
+  Creating migration table ...................................... 69.10ms DONE
+
+   INFO  Running migrations.  
+
+  0001_01_01_000000_create_users_table ......................... 339.05ms DONE
+  0001_01_01_000001_create_cache_table ......................... 181.90ms DONE
+  0001_01_01_000002_create_jobs_table .......................... 321.57ms DONE
+  2024_01_01_000000_create_passkeys_table ...................... 261.49ms DONE
+  2025_08_14_170933_add_two_factor_columns_to_users_table ...... 193.38ms DONE
+  2026_12_02_162722_create_products_table ....................... 32.67ms DONE
+  2026_12_02_162723_create_product_variants_table .............. 117.21ms DONE
+  2026_12_08_100000_create_customers_and_suppliers_tables ...... 180.98ms DONE
+  2026_12_08_100100_create_sales_tables ........................ 570.07ms DONE
+  2026_12_08_100200_create_purchases_tables .................... 529.83ms DONE
+  2026_12_08_100300_create_stock_movements_table ............... 245.06ms DONE
+  2026_12_08_100400_create_expenses_table ...................... 153.84ms DONE
+  2026_12_08_100500_create_settings_table ....................... 23.54ms DONE
+  2026_12_09_100000_add_access_columns_to_users_table ........... 90.16ms DONE
+  2026_12_09_100100_add_payment_reference_to_sales_table ........ 42.68ms DONE
+  2026_12_09_110000_add_role_to_users_and_link_customers ....... 212.49ms DONE
+
+
+   INFO  Seeding database.  
+
+  Database\Seeders\DemoBusinessSeeder ................................ RUNNING  
+  Database\Seeders\DemoBusinessSeeder ......................... 10,093 ms DONE  
+
+
+   INFO  Caching framework bootstrap, configuration, and metadata.  
+
+  config ........................................................ 41.20ms DONE
+  events ......................................................... 3.16ms DONE
+  routes ........................................................ 47.93ms DONE
+  views ......................................................... 65.06ms DONE
+
+[11-Dec-2026 05:56:02] NOTICE: [pool www] 'user' directive is ignored when FPM is not running as root
+[11-Dec-2026 05:56:02] NOTICE: [pool www] 'group' directive is ignored when FPM is not running as root
+[11-Dec-2026 05:56:02] NOTICE: fpm is running, pid 1
+[11-Dec-2026 05:56:02] NOTICE: ready to handle connections
+172.19.0.4 -  11/Dec/2026:05:56:26 +0000 "GET /index.php" 200

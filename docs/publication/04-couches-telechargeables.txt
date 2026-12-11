@@ -1,0 +1,7 @@
+﻿Publication sur Docker Hub - 4. Chaque couche est telechargeable sans compte (comme sur un PC neuf) (11/12/2026)
+
+# Methode : jeton anonyme de Docker Hub (lecture seule), lecture de la description de l'image, puis demande HEAD sur chaque couche.
+# HEAD verifie que le fichier existe et donne sa taille, sans le telecharger (connexion lente).
+
+louvensky509/dlf-service-app:1.0 (linux/amd64) : 20 couches, 62.1 Mo compresses, fichiers disponibles sans compte : 21/21
+louvensky509/dlf-service-web:1.0 (linux/amd64) : 10 couches, 28.5 Mo compresses, fichiers disponibles sans compte : 11/11

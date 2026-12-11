@@ -1,0 +1,33 @@
+﻿Etape 2 - docker exec dans dlf-db : creation d'une table de test (11/12/2026)
+
+# Partie 6.1 : entrer dans dlf-db avec docker exec et creer des donnees
+
+# (le mot de passe est lu dans la variable du conteneur, il ne s'affiche pas)
+PS> Get-Content docs\etape-2\test-etape2.sql | docker exec -i dlf-db sh -c 'mariadb -u dlf -p$MARIADB_PASSWORD dlf_service -t -vvv'
+--------------
+CREATE TABLE test_etape2 (id INT AUTO_INCREMENT PRIMARY KEY, produit VARCHAR(50), prix DECIMAL(10,2))
+--------------
+
+Query OK, 0 rows affected (0.036 sec)
+
+--------------
+INSERT INTO test_etape2 (produit, prix) VALUES ('Riz 25 lb', 1500), ('Huile 1 gallon', 950)
+--------------
+
+Query OK, 2 rows affected (0.008 sec)
+Records: 2  Duplicates: 0  Warnings: 0
+
+--------------
+SELECT * FROM test_etape2
+--------------
+
++----+----------------+---------+
+| id | produit        | prix    |
++----+----------------+---------+
+|  1 | Riz 25 lb      | 1500.00 |
+|  2 | Huile 1 gallon |  950.00 |
++----+----------------+---------+
+2 rows in set (0.001 sec)
+
+Bye
+

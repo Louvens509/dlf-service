@@ -1,0 +1,23 @@
+﻿Etape 2 - docker exec dans dlf-php et dlf-web (11/12/2026)
+
+# Partie 6.2 : regarder dans le conteneur PHP
+PS> docker exec dlf-php php -v
+PHP 8.4.28 (cli) (built: Dec  8 2026 01:14:54) (NTS)
+Copyright (c) The PHP Group
+Built by https://github.com/docker-library/php
+Zend Engine v4.4.28, Copyright (c) Zend Technologies
+    with Zend OPcache v8.4.28, Copyright (c), by Zend Technologies
+
+PS> docker exec dlf-php php -m | Select-String pdo
+
+PDO
+pdo_sqlite
+
+
+# Partie 6.3 : regarder dans le serveur web (systeme Alpine Linux)
+PS> docker exec dlf-web sh -c "head -n 2 /etc/os-release && ls /usr/share/nginx/html"
+NAME="Alpine Linux"
+ID=alpine
+50x.html
+index.html
+

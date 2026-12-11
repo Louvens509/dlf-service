@@ -1,0 +1,57 @@
+﻿Etape 8 - Test 5 : supprimer puis recreer le conteneur de la base, verifier la persistance (11/12/2026)
+
+# Test 5 : supprimer puis recreer le conteneur de la base. Les donnees avant :
+PS> "SELECT (SELECT COUNT(*) FROM customers) AS clients, (SELECT COUNT(*) FROM sales) AS ventes, (SELECT name FROM customers WHERE id = 12) AS client_12;" | docker compose exec -T dlf-db sh -c 'mariadb -u dlf -p$MARIADB_PASSWORD dlf_service -t'
++---------+--------+----------------------+
+| clients | ventes | client_12            |
++---------+--------+----------------------+
+|      11 |    200 | Client Test Étape 4  |
++---------+--------+----------------------+
+
+PS> docker inspect dlf-db --format "conteneur actuel : {{.Id}} cree le {{.Created}}"
+conteneur actuel : 673ecccf19879c99c5a33b8d02e360abf4a6ae7957c3b0c277a030eee67fe381 cree le 2026-12-11T15:14:57.910068615Z
+
+PS> docker rm -f dlf-db
+dlf-db
+
+
+# Le conteneur n'existe plus, mais le volume est toujours la
+PS> docker ps -a --filter "name=^dlf-db$" --format "{{.Names}}"
+
+
+PS> docker volume ls --filter "name=dlf-db-donnees"
+DRIVER    VOLUME NAME
+local     dlf-db-donnees
+
+
+# Test 5 (suite) : Compose recree le conteneur de la base, qui retrouve ses fichiers dans le volume
+PS> docker compose up -d --wait
+ Container dlf-app Running 
+ Container dlf-web Running 
+ Container dlf-db Creating 
+ Container dlf-db Created 
+ Container dlf-db Starting 
+ Container dlf-db Started 
+ Container dlf-db Waiting 
+ Container dlf-db Healthy 
+ Container dlf-app Waiting 
+ Container dlf-app Healthy 
+ Container dlf-db Waiting 
+ Container dlf-app Waiting 
+ Container dlf-web Waiting 
+ Container dlf-db Healthy 
+ Container dlf-web Healthy 
+ Container dlf-app Healthy
+
+PS> docker inspect dlf-db --format "nouveau conteneur : {{.Id}} cree le {{.Created}}"
+nouveau conteneur : ac4d7f9979c7df20671786e76f9e8d9a19a978e1e2b143020d35c9042f3b6c1d cree le 2026-12-11T16:16:15.804952567Z
+
+
+# Les donnees apres : identiques
+PS> "SELECT (SELECT COUNT(*) FROM customers) AS clients, (SELECT COUNT(*) FROM sales) AS ventes, (SELECT name FROM customers WHERE id = 12) AS client_12;" | docker compose exec -T dlf-db sh -c 'mariadb -u dlf -p$MARIADB_PASSWORD dlf_service -t'
++---------+--------+----------------------+
+| clients | ventes | client_12            |
++---------+--------+----------------------+
+|      11 |    200 | Client Test Étape 4  |
++---------+--------+----------------------+
+

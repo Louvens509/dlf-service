@@ -1,0 +1,84 @@
+﻿Etape 2 - Telechargement des images (11/12/2026)
+
+PS> docker pull mariadb:11.4
+11.4: Pulling from library/mariadb
+1230cefc38d5: Pulling fs layer
+808be4f3a338: Pulling fs layer
+245c91b0e5fd: Pulling fs layer
+125a8e341b36: Pulling fs layer
+b3685b60d6a5: Pulling fs layer
+32d6d8bf1ab8: Pulling fs layer
+253bd8dbc51a: Pulling fs layer
+812e508605eb: Pulling fs layer
+26b41c9c10bf: Download complete
+1230cefc38d5: Download complete
+808be4f3a338: Download complete
+125a8e341b36: Download complete
+253bd8dbc51a: Download complete
+de2cc8d5e338: Download complete
+32d6d8bf1ab8: Download complete
+b3685b60d6a5: Download complete
+245c91b0e5fd: Download complete
+245c91b0e5fd: Pull complete
+808be4f3a338: Pull complete
+b3685b60d6a5: Pull complete
+32d6d8bf1ab8: Pull complete
+125a8e341b36: Pull complete
+812e508605eb: Download complete
+253bd8dbc51a: Pull complete
+812e508605eb: Pull complete
+1230cefc38d5: Pull complete
+Digest: sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476
+Status: Downloaded newer image for mariadb:11.4
+docker.io/library/mariadb:11.4
+
+PS> docker pull php:8.4-fpm-alpine
+8.4-fpm-alpine: Pulling from library/php
+916b0eb93fde: Pulling fs layer
+ff9108f2fd12: Pulling fs layer
+0050598f971c: Pulling fs layer
+a20700a09499: Pulling fs layer
+11bc54f51378: Pulling fs layer
+45c46dbebf06: Pulling fs layer
+8a66fa805cf2: Pulling fs layer
+d3a36e897161: Pulling fs layer
+a90d0e07e6e9: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+991fa3c005d2: Pulling fs layer
+7409701bfa59: Pulling fs layer
+0050598f971c: Download complete
+ff9108f2fd12: Download complete
+a20700a09499: Download complete
+916b0eb93fde: Download complete
+45c46dbebf06: Download complete
+916b0eb93fde: Pull complete
+a90d0e07e6e9: Download complete
+ff9108f2fd12: Pull complete
+0050598f971c: Pull complete
+a20700a09499: Pull complete
+7409701bfa59: Download complete
+4f4fb700ef54: Download complete
+11bc54f51378: Download complete
+991fa3c005d2: Download complete
+d3a36e897161: Download complete
+c716770b198a: Download complete
+fe779a943658: Download complete
+11bc54f51378: Pull complete
+45c46dbebf06: Pull complete
+8a66fa805cf2: Download complete
+7409701bfa59: Pull complete
+8a66fa805cf2: Pull complete
+a90d0e07e6e9: Pull complete
+991fa3c005d2: Pull complete
+4f4fb700ef54: Pull complete
+d3a36e897161: Pull complete
+Digest: sha256:57e11f3282d8978c74629518f5cce25014e8bd9e82f5d3544ca331950b5573c5
+Status: Downloaded newer image for php:8.4-fpm-alpine
+docker.io/library/php:8.4-fpm-alpine
+
+PS> docker pull nginx:alpine
+alpine: Pulling from library/nginx
+Digest: sha256:15306c4d74667b1bc983f3683fd35331b2eceb1325c860df6905b568b3a0ebbb
+Status: Image is up to date for nginx:alpine
+docker.io/library/nginx:alpine
+

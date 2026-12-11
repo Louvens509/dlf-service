@@ -1,0 +1,38 @@
+﻿Publication sur Docker Hub - 3. Verifier : image publique, suppression locale, docker pull, lancement (11/12/2026)
+
+# 3. L'image est publique : Docker Hub repond sans connexion (nom, version, taille compressee)
+PS> foreach ($n in 'dlf-service-app', 'dlf-service-web') { $t = Invoke-RestMethod "https://hub.docker.com/v2/repositories/louvensky509/$n/tags/1.0"; "louvensky509/{0}:{1}  {2:N0} Mo  publiee le {3}" -f $n, $t.name, ($t.full_size / 1MB), ([datetime]$t.last_updated).ToString('dd/MM/yyyy HH:mm') }
+louvensky509/dlf-service-app:1.0  62 Mo  publiee le 11/12/2026 12:03
+louvensky509/dlf-service-web:1.0  29 Mo  publiee le 11/12/2026 11:55
+
+
+# 4. Supprimer la copie locale portant le nom Docker Hub, puis la retelecharger avec docker pull
+PS> docker rmi louvensky509/dlf-service-app:1.0 louvensky509/dlf-service-web:1.0
+Untagged: louvensky509/dlf-service-app:1.0
+Untagged: louvensky509/dlf-service-web:1.0
+
+PS> docker pull louvensky509/dlf-service-app:1.0
+1.0: Pulling from louvensky509/dlf-service-app
+Digest: sha256:0d05d207eb2af4605a171e7d9b76ed931a901460f57a6093572d532b07f2d7d3
+Status: Downloaded newer image for louvensky509/dlf-service-app:1.0
+docker.io/louvensky509/dlf-service-app:1.0
+
+PS> docker pull louvensky509/dlf-service-web:1.0
+1.0: Pulling from louvensky509/dlf-service-web
+Digest: sha256:6001e388eb4f6992c381aa6a9371243e218a1e4f6d8f27fff57817116c9f203e
+Status: Downloaded newer image for louvensky509/dlf-service-web:1.0
+docker.io/louvensky509/dlf-service-web:1.0
+
+
+# 5. Les images telechargees fonctionnent
+PS> docker run --rm --entrypoint php louvensky509/dlf-service-app:1.0 -v | Select-Object -First 1
+PHP 8.4.28 (cli) (built: Dec  8 2026 01:14:54) (NTS)
+
+PS> docker run --rm --entrypoint php louvensky509/dlf-service-app:1.0 -m | Select-String "^(intl|pdo_mysql)$"
+
+intl
+pdo_mysql
+
+PS> docker run --rm --entrypoint nginx louvensky509/dlf-service-web:1.0 -v
+nginx version: nginx/1.31.11
+

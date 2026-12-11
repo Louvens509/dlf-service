@@ -1,0 +1,32 @@
+﻿Etape 7 - Correction du probleme de lecture seule (11/12/2026)
+
+# Correction : les dossiers temporaires de Laravel appartiennent maintenant a www-data (uid=82 dans compose.yaml)
+PS> docker compose up -d --wait
+ Container dlf-db Running 
+ Container dlf-app Running 
+ Container dlf-web Running 
+ Container dlf-db Waiting 
+ Container dlf-db Healthy 
+ Container dlf-app Waiting 
+ Container dlf-app Healthy 
+ Container dlf-db Waiting 
+ Container dlf-app Waiting 
+ Container dlf-web Waiting 
+ Container dlf-db Healthy 
+ Container dlf-web Healthy 
+ Container dlf-app Healthy
+
+PS> docker compose ps --format "table {{.Name}}\t{{.Status}}"
+NAME      STATUS
+dlf-app   Up 7 minutes (healthy)
+dlf-db    Up 10 minutes (healthy)
+dlf-web   Up 6 minutes (healthy)
+
+PS> docker compose exec dlf-app sh -c "id; stat -c '%a %U:%G %n' /var/www/html/bootstrap/cache /var/www/html/storage/framework/views"
+uid=82(www-data) gid=82(www-data) groups=82(www-data)
+755 www-data:www-data /var/www/html/bootstrap/cache
+755 www-data:www-data /var/www/html/storage/framework/views
+
+PS> curl.exe -s -o NUL -w "http://localhost:8081/login : HTTP %{http_code}" http://localhost:8081/login
+http://localhost:8081/login : HTTP 200
+

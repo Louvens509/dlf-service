@@ -1,0 +1,85 @@
+﻿Etape 8 - Test 6 : tout redemarrer avec Docker Compose (down puis up) (11/12/2026)
+
+# Test 6 : tout arreter et supprimer avec Compose (conteneurs et reseaux). Le volume, lui, n'est pas supprime
+PS> docker compose down
+ Container dlf-web Stopping 
+ Container dlf-web Stopped 
+ Container dlf-web Removing 
+ Container dlf-web Removed 
+ Container dlf-app Stopping 
+ Container dlf-app Stopped 
+ Container dlf-app Removing 
+ Container dlf-app Removed 
+ Container dlf-db Stopping 
+ Container dlf-db Stopped 
+ Container dlf-db Removing 
+ Container dlf-db Removed 
+ Network dlf-reseau-db Removing 
+ Network dlf-reseau-web Removing 
+ Network dlf-reseau-web Removed 
+ Network dlf-reseau-db Removed
+
+PS> docker compose ps -a --format "table {{.Name}}\t{{.Status}}"
+NAME      STATUS
+
+PS> docker volume ls --filter "name=dlf-db-donnees"
+DRIVER    VOLUME NAME
+local     dlf-db-donnees
+
+PS> docker network ls --filter "name=dlf-reseau"
+NETWORK ID   NAME      DRIVER    SCOPE
+
+
+# Test 6 (suite) : une seule commande pour tout relancer, dans le bon ordre, en attendant que tout soit en bonne sante
+PS> docker compose up -d --wait
+ Network dlf-reseau-db Creating 
+ Network dlf-reseau-web Creating 
+ Network dlf-reseau-db Created 
+ Container dlf-db Creating 
+ Network dlf-reseau-web Created 
+ Container dlf-db Created 
+ Container dlf-app Creating 
+ Container dlf-app Created 
+ Container dlf-web Creating 
+ Container dlf-web Created 
+ Container dlf-db Starting 
+ Container dlf-db Started 
+ Container dlf-db Waiting 
+ Container dlf-db Healthy 
+ Container dlf-app Starting 
+ Container dlf-app Started 
+ Container dlf-app Waiting 
+ Container dlf-app Healthy 
+ Container dlf-web Starting 
+ Container dlf-web Started 
+ Container dlf-web Waiting 
+ Container dlf-db Waiting 
+ Container dlf-app Waiting 
+ Container dlf-db Healthy 
+ Container dlf-app Healthy 
+ Container dlf-web Healthy
+
+PS> docker compose ps -a --format "table {{.Name}}\t{{.Status}}"
+NAME      STATUS
+dlf-app   Up 12 seconds (healthy)
+dlf-db    Up 18 seconds (healthy)
+dlf-web   Up 6 seconds (healthy)
+
+
+# Test 6 (fin) : l'application repond et les donnees sont toujours la
+PS> foreach ($p in "/up", "/login") { curl.exe -s -o NUL -m 60 -w "http://localhost:8081$p : HTTP %{http_code} en %{time_total} s`n" "http://localhost:8081$p" }
+http://localhost:8081/up : HTTP 200 en 0.017816 s
+http://localhost:8081/login : HTTP 200 en 0.139214 s
+
+PS> "SELECT (SELECT COUNT(*) FROM customers) AS clients, (SELECT COUNT(*) FROM sales) AS ventes, (SELECT name FROM customers WHERE id = 12) AS client_12;" | docker compose exec -T dlf-db sh -c 'mariadb -u dlf -p$MARIADB_PASSWORD dlf_service -t'
++---------+--------+----------------------+
+| clients | ventes | client_12            |
++---------+--------+----------------------+
+|      11 |    200 | Client Test Étape 4  |
++---------+--------+----------------------+
+
+PS> docker network ls --filter "name=dlf-reseau"
+NETWORK ID     NAME             DRIVER    SCOPE
+e7f90116a62b   dlf-reseau-db    bridge    local
+7fe6c7bbd8b8   dlf-reseau-web   bridge    local
+

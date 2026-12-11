@@ -1,0 +1,121 @@
+﻿Publication sur Docker Hub - 1. Premier envoi des images (11/12/2026)
+
+# Commandes lancees pour chaque image, avec un nouvel essai automatique si la connexion coupe l'envoi :
+#   docker push louvensky509/dlf-service-web:1.0
+#   docker push louvensky509/dlf-service-app:1.0
+# Les lignes "Waiting" (attente) sont retirees. Les adresses techniques d'envoi des erreurs sont remplacees par (...).
+# "Mounted from library/php" : Docker Hub reprend une couche qu'il a deja (image officielle) au lieu de la recevoir.
+# "Pushed" : couche propre a DLF-Service, vraiment envoyee depuis le PC.
+
+
+# docker push louvensky509/dlf-service-web:1.0 (essai 1) 11:53:26
+The push refers to repository [docker.io/louvensky509/dlf-service-web]
+881fc932939e: Mounted from louvensky509/tp7-web
+44136fa355b3: Mounted from louvensky509/tp7-web
+430378e043df: Mounted from library/nginx
+5787d4b9a2ba: Pushed
+a9c6fa43bf1a: Mounted from library/nginx
+f4ebd0cf1851: Mounted from library/nginx
+efd59dbee6cb: Mounted from library/nginx
+d72716520005: Mounted from library/nginx
+2059805b74b5: Mounted from library/nginx
+1dbf173d44d8: Mounted from library/nginx
+b4d17b9d0b9a: Pushed
+code de sortie : 1 11:54:06
+
+# docker push louvensky509/dlf-service-web:1.0 (essai 2) 11:54:16
+The push refers to repository [docker.io/louvensky509/dlf-service-web]
+failed to do request: Head "(...)": dialing registry-1.docker.io:443 container via direct connection because Docker Desktop has no HTTPS proxy: connecting to registry-1.docker.io:443: dial tcp: lookup registry-1.docker.io: no such host
+code de sortie : 1 11:54:45
+
+# docker push louvensky509/dlf-service-web:1.0 (essai 3) 11:54:56
+The push refers to repository [docker.io/louvensky509/dlf-service-web]
+44136fa355b3: Already exists
+5787d4b9a2ba: Already exists
+881fc932939e: Layer already exists
+430378e043df: Layer already exists
+a9c6fa43bf1a: Layer already exists
+efd59dbee6cb: Layer already exists
+d72716520005: Layer already exists
+1dbf173d44d8: Layer already exists
+2059805b74b5: Layer already exists
+f4ebd0cf1851: Layer already exists
+b4d17b9d0b9a: Layer already exists
+fa7ed95dc8c1: Pushed
+1.0: digest: sha256:6001e388eb4f6992c381aa6a9371243e218a1e4f6d8f27fff57817116c9f203e size: 856
+code de sortie : 0 11:55:18
+
+# docker push louvensky509/dlf-service-app:1.0 (essai 1) 11:55:18
+The push refers to repository [docker.io/louvensky509/dlf-service-app]
+916b0eb93fde: Mounted from library/php
+ff9108f2fd12: Mounted from library/php
+8ca2e12416a0: Pushed
+0050598f971c: Mounted from library/php
+a20700a09499: Mounted from library/php
+44136fa355b3: Mounted from louvensky509/tp7-web
+45c46dbebf06: Mounted from library/php
+11bc54f51378: Mounted from library/php
+7409701bfa59: Mounted from library/php
+991fa3c005d2: Mounted from library/php
+4f4fb700ef54: Mounted from library/php
+a90d0e07e6e9: Mounted from library/php
+d3a36e897161: Mounted from library/php
+8a66fa805cf2: Mounted from library/php
+6b2322bad148: Pushed
+2b686988f204: Pushed
+4f4fb700ef54: Mounted from library/php
+09c2325283c9: Pushed
+510265873c1c: Pushed
+code de sortie : 1 11:57:43
+
+# docker push louvensky509/dlf-service-app:1.0 (essai 2) 11:57:53
+The push refers to repository [docker.io/louvensky509/dlf-service-app]
+8ca2e12416a0: Already exists
+44136fa355b3: Already exists
+916b0eb93fde: Layer already exists
+0050598f971c: Layer already exists
+a20700a09499: Layer already exists
+ff9108f2fd12: Layer already exists
+11bc54f51378: Layer already exists
+45c46dbebf06: Layer already exists
+991fa3c005d2: Layer already exists
+8a66fa805cf2: Layer already exists
+4f4fb700ef54: Layer already exists
+7409701bfa59: Layer already exists
+a90d0e07e6e9: Layer already exists
+6b2322bad148: Layer already exists
+9b9bceb92ddd: Layer already exists
+d3a36e897161: Layer already exists
+4f4fb700ef54: Layer already exists
+2b686988f204: Layer already exists
+09c2325283c9: Layer already exists
+510265873c1c: Layer already exists
+2e3ad52a04dd: Pushed
+code de sortie : 1 12:02:55
+
+# docker push louvensky509/dlf-service-app:1.0 (essai 3) 12:03:05
+The push refers to repository [docker.io/louvensky509/dlf-service-app]
+8ca2e12416a0: Already exists
+44136fa355b3: Already exists
+ff9108f2fd12: Layer already exists
+916b0eb93fde: Layer already exists
+0050598f971c: Layer already exists
+7409701bfa59: Layer already exists
+8a66fa805cf2: Layer already exists
+11bc54f51378: Layer already exists
+a20700a09499: Layer already exists
+45c46dbebf06: Layer already exists
+991fa3c005d2: Layer already exists
+d3a36e897161: Layer already exists
+9b9bceb92ddd: Layer already exists
+a90d0e07e6e9: Layer already exists
+4f4fb700ef54: Layer already exists
+4f4fb700ef54: Layer already exists
+510265873c1c: Layer already exists
+6b2322bad148: Layer already exists
+2b686988f204: Layer already exists
+2e3ad52a04dd: Layer already exists
+09c2325283c9: Layer already exists
+c628d94ef023: Layer already exists
+1.0: digest: sha256:0d05d207eb2af4605a171e7d9b76ed931a901460f57a6093572d532b07f2d7d3 size: 856
+code de sortie : 0 12:03:34

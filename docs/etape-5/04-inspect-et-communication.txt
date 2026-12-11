@@ -1,0 +1,24 @@
+﻿Etape 5 - Inspection des reseaux et tests de communication (11/12/2026)
+
+# 5. docker network inspect : qui est branche sur chaque reseau, avec quelle adresse
+PS> docker network inspect dlf-reseau-web --format "{{.Name}} | interne : {{.Internal}} | sous-reseau : {{range .IPAM.Config}}{{.Subnet}}{{end}} | {{range .Containers}}{{.Name}} {{.IPv4Address}}  {{end}}"
+dlf-reseau-web | interne : false | sous-reseau : 172.20.0.0/16 | dlf-web 172.20.0.2/16  dlf-app 172.20.0.3/16
+
+PS> docker network inspect dlf-reseau-db --format "{{.Name}} | interne : {{.Internal}} | sous-reseau : {{range .IPAM.Config}}{{.Subnet}}{{end}} | {{range .Containers}}{{.Name}} {{.IPv4Address}}  {{end}}"
+dlf-reseau-db | interne : true | sous-reseau : 172.21.0.0/16 | dlf-db 172.21.0.3/16  dlf-app 172.21.0.2/16
+
+
+# 6. Communication : dlf-app trouve la base par son NOM, grace au DNS interne de Docker
+PS> docker exec dlf-app getent hosts dlf-db
+172.21.0.3        dlf-db  dlf-db
+
+PS> $j = docker exec dlf-app php artisan db:show --json | ConvertFrom-Json; "Laravel dans dlf-app est connecte a " + $j.platform.name + " " + $j.platform.version + " sur " + $j.platform.config.host + ":" + $j.platform.config.port + " (" + $j.tables.Count + " tables)"
+Laravel dans dlf-app est connecte a MariaDB 11.4.14 sur dlf-db:3306 (22 tables)
+
+PS> docker exec dlf-web sh -c "getent hosts dlf-app && nc -z -w 2 dlf-app 9000 && echo 'dlf-web -> dlf-app:9000 : OK'"
+172.20.0.3        dlf-app  dlf-app
+dlf-web -> dlf-app:9000 : OK
+
+PS> curl.exe -s -o NUL -w "Navigateur -> dlf-web -> dlf-app -> dlf-db : HTTP %{http_code}" http://localhost:8081/login
+Navigateur -> dlf-web -> dlf-app -> dlf-db : HTTP 000
+

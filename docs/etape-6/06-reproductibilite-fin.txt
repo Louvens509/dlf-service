@@ -1,0 +1,27 @@
+﻿Etape 6 - Test de reproductibilite : nettoyage avec docker compose down -v (11/12/2026)
+
+# Fin du test : docker compose down -v supprime conteneurs, reseaux ET volume de la copie de test
+PS> docker compose down -v
+ Container dlf-web Stopping 
+ Container dlf-web Stopped 
+ Container dlf-web Removing 
+ Container dlf-web Removed 
+ Container dlf-app Stopping 
+ Container dlf-app Stopped 
+ Container dlf-app Removing 
+ Container dlf-app Removed 
+ Container dlf-db Stopping 
+ Container dlf-db Stopped 
+ Container dlf-db Removing 
+ Container dlf-db Removed 
+ Volume dlf-db-donnees Removing 
+ Network dlf-reseau-web Removing 
+ Network dlf-reseau-db Removing 
+ Volume dlf-db-donnees Removed 
+ Network dlf-reseau-db Removed 
+ Network dlf-reseau-web Removed
+
+PS> docker volume ls --filter name=dlf
+DRIVER    VOLUME NAME
+local     dlf-db-sauvegarde
+

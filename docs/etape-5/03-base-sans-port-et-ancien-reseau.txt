@@ -1,0 +1,31 @@
+﻿Etape 5 - Base sans port publie, suppression de l'ancien reseau (11/12/2026)
+
+# 3. Recreer la base SANS -p (plus de port 3307 sur Windows), seulement sur dlf-reseau-db. Les donnees restent dans le volume.
+PS> docker rm -f dlf-db
+dlf-db
+
+PS> docker run -d --name dlf-db --network dlf-reseau-db --env-file .env.db -v dlf-db-donnees:/var/lib/mysql mariadb:11.4
+bc7f41928f0dbb249aec956f9d7b2231039a780efbf85ec368708efa9a6baee1
+
+
+# 4. Debrancher l'ancien reseau commun, puis le supprimer
+PS> docker network disconnect dlf-reseau dlf-web
+
+
+PS> docker network disconnect dlf-reseau dlf-app
+
+
+PS> docker network rm dlf-reseau
+dlf-reseau
+
+PS> docker network ls --filter name=dlf
+NETWORK ID     NAME             DRIVER    SCOPE
+8073324d1985   dlf-reseau-db    bridge    local
+d4541a91c26a   dlf-reseau-web   bridge    local
+
+PS> docker ps --filter name=dlf --format "table {{.Names}}\t{{.Ports}}\t{{.Networks}}"
+NAMES     PORTS                    NETWORKS
+dlf-db    3306/tcp                 dlf-reseau-db
+dlf-web   127.0.0.1:8081->80/tcp   dlf-reseau-web
+dlf-app   9000/tcp                 dlf-reseau-web,dlf-reseau-db
+

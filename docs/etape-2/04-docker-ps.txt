@@ -1,0 +1,21 @@
+﻿Etape 2 - Conteneurs actifs et arretes (11/12/2026)
+
+# Partie 3 : les conteneurs en marche, puis tous les conteneurs
+PS> docker ps --format "table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}"
+NAMES     IMAGE                STATUS              PORTS
+dlf-php   php:8.4-fpm-alpine   Up About a minute   9000/tcp
+dlf-web   nginx:alpine         Up About a minute   127.0.0.1:8081->80/tcp
+dlf-db    mariadb:11.4         Up About a minute   127.0.0.1:3307->3306/tcp
+tp7-web   tp7-web:1.0          Up 9 minutes        127.0.0.1:8080->8000/tcp
+
+PS> docker ps -a --format "table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}"
+NAMES                 IMAGE                STATUS                        PORTS
+dlf-php               php:8.4-fpm-alpine   Up About a minute             9000/tcp
+dlf-web               nginx:alpine         Up About a minute             127.0.0.1:8081->80/tcp
+dlf-db                mariadb:11.4         Up About a minute             127.0.0.1:3307->3306/tcp
+tp7-web               tp7-web:1.0          Up 9 minutes                  127.0.0.1:8080->8000/tcp
+etape1-web            nginx:alpine         Exited (255) 22 minutes ago   0.0.0.0:8080->80/tcp
+etape1-hello          hello-world          Exited (0) 12 hours ago       
+fervent_moore         1e4c05b897a7         Exited (0) 10 days ago        
+competent_antonelli   1e4c05b897a7         Exited (0) 10 days ago
+

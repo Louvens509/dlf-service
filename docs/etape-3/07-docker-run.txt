@@ -1,0 +1,43 @@
+﻿Etape 3 - Lancer les conteneurs a partir de nos images (11/12/2026)
+
+# Nos images remplacent les conteneurs de test de l'Etape 2 (nginx et php officiels)
+PS> docker rm -f dlf-web dlf-php
+dlf-web
+dlf-php
+
+
+# Un reseau pour que les conteneurs se trouvent par leur nom (detaille a l'Etape 5)
+PS> docker network create dlf-reseau
+992d7204639f9f430034d3430acb4fe33887ac4a1dc09b8c46604d211db08baf
+
+PS> docker network connect dlf-reseau dlf-db
+
+
+
+# L'application : la cle et le mot de passe sont donnes au demarrage par le fichier .env.docker
+PS> docker run -d --name dlf-app --network dlf-reseau --env-file .env.docker dlf-service-app:1.0
+f6cf143ed1db452857aeb038231b222809b4df0105e107ab3d7e85783ebc9ec4
+
+
+# Le serveur web : le seul conteneur publie sur Windows (port 8081)
+PS> docker run -d --name dlf-web --network dlf-reseau -p 127.0.0.1:8081:80 dlf-service-web:1.0
+46ed5259a7a3b274fa0e98e05dfb746f83d5a10bfab771e85aff90b78198787b
+
+PS> docker ps --filter name=dlf --format "table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}"
+NAMES     IMAGE                 STATUS          PORTS
+dlf-web   dlf-service-web:1.0   Up 41 seconds   127.0.0.1:8081->80/tcp
+dlf-app   dlf-service-app:1.0   Up 43 seconds   9000/tcp
+dlf-db    mariadb:11.4          Up 36 minutes   127.0.0.1:3307->3306/tcp
+
+PS> curl.exe -s -o NUL -w "HTTP %{http_code}" http://localhost:8081/login
+HTTP 200
+
+
+# Correction (meme jour) : le tableau de bord ouvert directement donnait "502 Bad Gateway".
+# Journal de dlf-web : "upstream sent too big header while reading response header from upstream".
+# Cause : l'en-tete Link de Laravel (prechargement des fichiers JS) fait 3784 caracteres, plus que le tampon de 4 Ko de Nginx.
+# Correction : fastcgi_buffer_size 32k et fastcgi_buffers 16 16k dans docker/nginx/default.conf, puis :
+PS> docker build --target web -t dlf-service-web:1.0 .
+PS> docker rm -f dlf-web
+PS> docker run -d --name dlf-web --network dlf-reseau -p 127.0.0.1:8081:80 dlf-service-web:1.0
+Resultat : http://localhost:8081/dashboard (page complete, apres connexion) -> HTTP 200

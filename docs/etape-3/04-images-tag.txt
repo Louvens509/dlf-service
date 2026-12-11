@@ -1,0 +1,25 @@
+﻿Etape 3 - Images construites et docker tag (11/12/2026, apres la correction de l'image web)
+
+# Les deux images personnalisees construites avec le Dockerfile
+PS> docker images --filter reference=dlf-service-* --format "table {{.Repository}}\t{{.Tag}}\t{{.ID}}\t{{.Size}}"
+REPOSITORY        TAG       IMAGE ID       SIZE
+dlf-service-web   1.0       cbc67d9f0a26   106MB
+dlf-service-app   1.0       d972e68c4b5c   204MB
+
+
+# docker tag : donner un deuxieme nom a une image (celui qu'il faudra pour Docker Hub)
+PS> docker tag dlf-service-app:1.0 louvensky509/dlf-service-app:1.0
+
+
+PS> docker tag dlf-service-web:1.0 louvensky509/dlf-service-web:1.0
+
+
+PS> docker images --filter reference=*dlf-service-* --filter reference=*/dlf-service-* --format "table {{.Repository}}\t{{.Tag}}\t{{.ID}}\t{{.Size}}"
+REPOSITORY                     TAG       IMAGE ID       SIZE
+dlf-service-web                1.0       cbc67d9f0a26   106MB
+louvensky509/dlf-service-web   1.0       cbc67d9f0a26   106MB
+dlf-service-app                1.0       d972e68c4b5c   204MB
+louvensky509/dlf-service-app   1.0       d972e68c4b5c   204MB
+
+
+# Meme ID : ce sont deux noms pour la meme image, rien n'est copie

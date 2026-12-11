@@ -1,0 +1,63 @@
+﻿Etape 4 - Test de persistance : supprimer puis recreer dlf-db (11/12/2026)
+
+# 8. Le client cree depuis l'application est dans la base, donc dans le volume dlf-db-donnees
+PS> "SELECT id, name, phone, created_at FROM customers WHERE name LIKE 'Client Test%';" | docker exec -i dlf-db sh -c 'mariadb -u dlf -p$MARIADB_PASSWORD dlf_service -t'
++----+----------------------+-----------------+---------------------+
+| id | name                 | phone           | created_at          |
++----+----------------------+-----------------+---------------------+
+| 12 | Client Test Étape 4  | +509 30 00 0004 | 2026-12-11 01:22:35 |
++----+----------------------+-----------------+---------------------+
+
+
+# 9. Arreter puis SUPPRIMER le conteneur dlf-db (sans l'option -v : le volume n'est pas supprime)
+PS> docker stop dlf-db
+dlf-db
+
+PS> curl.exe -s -o NUL -w "Sans base, l'application repond : HTTP %{http_code}" http://localhost:8081/login
+Sans base, l'application repond : HTTP 500
+
+PS> docker rm dlf-db
+dlf-db
+
+PS> docker ps -a --filter name=dlf --format "table {{.Names}}\t{{.Image}}\t{{.Status}}"
+NAMES     IMAGE                 STATUS
+dlf-web   dlf-service-web:1.0   Up 17 minutes
+dlf-app   dlf-service-app:1.0   Up 28 minutes
+
+
+# Le conteneur dlf-db n'existe plus, mais le volume est toujours la
+PS> docker volume ls --filter name=dlf
+DRIVER    VOLUME NAME
+local     dlf-db-donnees
+
+
+# 10. Recreer le service dlf-db avec la MEME commande, donc le MEME volume
+PS> docker run -d --name dlf-db --network dlf-reseau --env-file .env.db -v dlf-db-donnees:/var/lib/mysql -p 127.0.0.1:3307:3306 mariadb:11.4
+35ddcf2472a73137d247943eef7afa72bfd37113b4feb49b3b505c566dc11643
+
+PS> docker ps --filter name=dlf --format "table {{.Names}}\t{{.Image}}\t{{.Status}}"
+NAMES     IMAGE                 STATUS
+dlf-db    mariadb:11.4          Up 1 second
+dlf-web   dlf-service-web:1.0   Up 19 minutes
+dlf-app   dlf-service-app:1.0   Up 30 minutes
+
+
+# 11. Le client cree AVANT la suppression est toujours la
+PS> "SELECT id, name, phone, created_at FROM customers WHERE name LIKE 'Client Test%';" | docker exec -i dlf-db sh -c 'mariadb -u dlf -p$MARIADB_PASSWORD dlf_service -t'
++----+----------------------+-----------------+---------------------+
+| id | name                 | phone           | created_at          |
++----+----------------------+-----------------+---------------------+
+| 12 | Client Test Étape 4  | +509 30 00 0004 | 2026-12-11 01:22:35 |
++----+----------------------+-----------------+---------------------+
+
+PS> curl.exe -s -o NUL -w "L'application repond de nouveau : HTTP %{http_code}" http://localhost:8081/login
+L'application repond de nouveau : HTTP 200
+
+
+# Verification en plus : les compteurs sont les memes qu'avant (10 clients + le client de test, 200 ventes, 8 produits)
+PS> "SELECT (SELECT COUNT(*) FROM customers) AS clients, (SELECT COUNT(*) FROM sales) AS ventes, (SELECT COUNT(*) FROM products) AS produits;" | docker exec -i dlf-db sh -c 'mariadb -u dlf -p$MARIADB_PASSWORD dlf_service -t'
++---------+--------+----------+
+| clients | ventes | produits |
++---------+--------+----------+
+|      11 |    200 |        8 |
++---------+--------+----------+

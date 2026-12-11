@@ -1,0 +1,118 @@
+﻿Etape 8 - Test 3 : conflit de port sur 8081 (11/12/2026)
+
+# Test 3 : conflit de port. Le site est arrete et un autre programme prend le port 8081 entre-temps
+PS> docker rm -f dlf-web
+dlf-web
+
+PS> docker run -d --name autre-programme -p 127.0.0.1:8081:80 nginx:alpine
+b2c97b6f149614f183768d8dc92666be319d79fae6ef1cb5dba4446ffbf5d8c4
+
+
+# Symptome : au redemarrage, Docker refuse de donner le port 8081 a dlf-web
+PS> docker compose up -d
+ Container dlf-db Running 
+ Container dlf-app Running 
+ Container dlf-web Creating 
+ Container dlf-web Created 
+ Container dlf-db Waiting 
+ Container dlf-db Healthy 
+ Container dlf-app Waiting 
+ Container dlf-app Healthy 
+ Container dlf-web Starting 
+ Container dlf-web Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint dlf-web (b195504892dff536ae68627aec22cc5c215b6ecbe288037bfdad273e3e232a93): Bind for 127.0.0.1:8081 failed: port is already allocated 
+Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint dlf-web (b195504892dff536ae68627aec22cc5c215b6ecbe288037bfdad273e3e232a93): Bind for 127.0.0.1:8081 failed: port is already allocated
+
+
+# Diagnostic : qui utilise le port 8081 ?
+PS> docker ps --filter "publish=8081" --format "table {{.Names}}\t{{.Image}}\t{{.Ports}}"
+NAMES             IMAGE          PORTS
+autre-programme   nginx:alpine   127.0.0.1:8081->80/tcp
+
+PS> Get-NetTCPConnection -LocalPort 8081 -State Listen | ForEach-Object { "Port 8081 ecoute par : " + (Get-Process -Id $_.OwningProcess).ProcessName + " (adresse " + $_.LocalAddress + ")" }
+Port 8081 ecoute par : com.docker.backend (adresse 127.0.0.1)
+
+PS> docker compose ps -a --format "table {{.Name}}\t{{.Status}}"
+NAME      STATUS
+dlf-app   Up 48 seconds (healthy)
+dlf-db    Up 3 minutes (healthy)
+dlf-web   Created
+
+
+# Test 3 : correction 1 (la bonne ici) : liberer le port en arretant l'autre programme, puis relancer
+PS> docker rm -f autre-programme
+autre-programme
+
+PS> docker compose up -d --wait
+ Container dlf-db Running 
+ Container dlf-app Running 
+ Container dlf-db Waiting 
+ Container dlf-db Healthy 
+ Container dlf-app Waiting 
+ Container dlf-app Healthy 
+ Container dlf-web Starting 
+ Container dlf-web Started 
+ Container dlf-db Waiting 
+ Container dlf-app Waiting 
+ Container dlf-web Waiting 
+ Container dlf-app Healthy 
+ Container dlf-db Healthy 
+container dlf-web is unhealthy
+
+PS> docker compose ps -a --format "table {{.Name}}\t{{.Status}}"
+NAME      STATUS
+dlf-app   Up 2 minutes (healthy)
+dlf-db    Up 4 minutes (healthy)
+dlf-web   Up About a minute (unhealthy)
+
+PS> foreach ($p in "/up", "/login") { curl.exe -s -o NUL -m 60 -w "http://localhost:8081$p : HTTP %{http_code} en %{time_total} s`n" "http://localhost:8081$p" }
+http://localhost:8081/up : HTTP 000 en 0.008251 s
+http://localhost:8081/login : HTTP 000 en 0.001125 s
+
+
+# Correction 2, si l'autre programme doit rester : changer le port de gauche dans compose.yaml
+PS> Select-String -Path compose.yaml -Pattern '127.0.0.1:8081:80' | ForEach-Object { "compose.yaml ligne " + $_.LineNumber + " : " + $_.Line.Trim() + "   ->  par exemple 127.0.0.1:8082:80" }
+compose.yaml ligne 119 : - "127.0.0.1:8081:80"   ->  par exemple 127.0.0.1:8082:80
+
+
+# Test 3, probleme en plus : le port est libre, dlf-web a demarre, mais il reste "unhealthy" et le site ne repond pas. Son journal :
+PS> docker compose logs dlf-web --no-log-prefix 2>&1 | Select-String "resolver" | Select-Object -Last 1 | ForEach-Object { $_.Line.Trim() }
+2026/12/11 16:15:30 [error] 25#25: recv() failed (111: Connection refused) while resolving, resolver: 127.0.0.11:53
+
+
+# Le DNS interne de Docker (127.0.0.11) refuse les connexions, et aucun port n'est branche sur ce conteneur :
+PS> $p = docker port dlf-web; if ($p) { $p } else { 'docker port dlf-web : aucun port publie' }
+docker port dlf-web : aucun port publie
+
+
+# Cause : dlf-web a ete cree pendant le conflit, sa configuration reseau est restee incomplete. Correction : le recreer
+PS> docker compose up -d --wait --force-recreate dlf-web
+ Container dlf-db Running 
+ Container dlf-app Running 
+ Container dlf-web Recreate 
+ Container dlf-web Recreated 
+ Container dlf-db Waiting 
+ Container dlf-db Healthy 
+ Container dlf-app Waiting 
+ Container dlf-app Healthy 
+ Container dlf-web Starting 
+ Container dlf-web Started 
+ Container dlf-app Waiting 
+ Container dlf-web Waiting 
+ Container dlf-db Waiting 
+ Container dlf-db Healthy 
+ Container dlf-app Healthy 
+ Container dlf-web Healthy
+
+PS> docker port dlf-web
+80/tcp -> 127.0.0.1:8081
+
+PS> docker compose ps -a --format "table {{.Name}}\t{{.Status}}"
+NAME      STATUS
+dlf-app   Up 3 minutes (healthy)
+dlf-db    Up 6 minutes (healthy)
+dlf-web   Up 8 seconds (healthy)
+
+PS> foreach ($p in "/up", "/login") { curl.exe -s -o NUL -m 60 -w "http://localhost:8081$p : HTTP %{http_code} en %{time_total} s`n" "http://localhost:8081$p" }
+http://localhost:8081/up : HTTP 200 en 0.027450 s
+http://localhost:8081/login : HTTP 200 en 0.143782 s
+

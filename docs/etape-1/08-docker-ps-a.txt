@@ -1,0 +1,7 @@
+PS> docker ps -a
+CONTAINER ID   IMAGE          COMMAND                  CREATED          STATUS                      PORTS                                     NAMES
+72218c7ab61c   nginx:alpine   "/docker-entrypoint.…"   4 seconds ago    Up 3 seconds                0.0.0.0:8080->80/tcp, [::]:8080->80/tcp   etape1-web
+5f9ecac89d36   hello-world    "/hello"                 18 seconds ago   Exited (0) 15 seconds ago                                             etape1-hello
+3b650d89bffa   tp7-web:1.0    "python app.py"          2 days ago       Exited (137) 2 days ago                                               tp7-web
+759920d245c0   1e4c05b897a7   "/hello"                 9 days ago       Exited (0) 9 days ago                                                 fervent_moore
+1606c659773c   1e4c05b897a7   "/hello"                 9 days ago       Exited (0) 9 days ago                                                 competent_antonelli

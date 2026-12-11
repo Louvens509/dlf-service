@@ -1,0 +1,47 @@
+﻿Publication sur Docker Hub - 2. Nommer les images, resume du premier envoi, nouvel envoi (11/12/2026)
+
+# Publication sur Docker Hub. Le compte est connecte dans Docker Desktop : aucun mot de passe n'est tape ici
+PS> "Compte Docker Hub connecte : " + (docker-credential-desktop list | ConvertFrom-Json).'https://index.docker.io/v1/'
+Compte Docker Hub connecte : louvensky509
+
+
+# 1. Donner aux images construites leur nom Docker Hub (compte/nom:version)
+PS> docker tag dlf-service-app:1.0 louvensky509/dlf-service-app:1.0
+
+
+PS> docker tag dlf-service-web:1.0 louvensky509/dlf-service-web:1.0
+
+
+PS> docker images --format "table {{.Repository}}\t{{.Tag}}\t{{.ID}}\t{{.Size}}" | Select-String "REPOSITORY|dlf-service"
+
+REPOSITORY                     TAG              IMAGE ID       SIZE
+dlf-service-app                1.0              0d05d207eb2a   273MB
+louvensky509/dlf-service-app   1.0              0d05d207eb2a   273MB
+dlf-service-web                1.0              6001e388eb4f   106MB
+louvensky509/dlf-service-web   1.0              6001e388eb4f   106MB
+
+
+# 2. Premier envoi (journal 01-premier-envoi.txt) : couches reprises des images officielles ou vraiment envoyees
+PS> Get-Content docs\publication\01-premier-envoi.txt | Select-String "^\w{12}: (Pushed|Mounted from)" | ForEach-Object { $_.Line.Split(':')[1].Trim() } | Group-Object | Sort-Object Count -Descending | Format-Table @{n='Couches';e={$_.Count}}, @{n='Resultat';e={$_.Name}} -AutoSize | Out-String -Width 120
+
+Couches Resultat                         
+------- --------                         
+     13 Mounted from library/php         
+      9 Pushed                           
+      7 Mounted from library/nginx       
+      3 Mounted from louvensky509/tp7-web
+
+
+# 3. Envoyer de nouveau : Docker ne renvoie que ce qui manque, puis donne l'empreinte (digest) de l'image publiee
+PS> $r = docker push louvensky509/dlf-service-web:1.0 2>&1; $r | Select-String "refers|digest"; "  couches deja sur Docker Hub : " + @($r | Select-String "exists" | ForEach-Object { "$_".Split(':')[0] } | Sort-Object -Unique).Count
+
+The push refers to repository [docker.io/louvensky509/dlf-service-web]
+1.0: digest: sha256:6001e388eb4f6992c381aa6a9371243e218a1e4f6d8f27fff57817116c9f203e size: 856
+  couches deja sur Docker Hub : 12
+
+PS> $r = docker push louvensky509/dlf-service-app:1.0 2>&1; $r | Select-String "refers|digest"; "  couches deja sur Docker Hub : " + @($r | Select-String "exists" | ForEach-Object { "$_".Split(':')[0] } | Sort-Object -Unique).Count
+
+The push refers to repository [docker.io/louvensky509/dlf-service-app]
+1.0: digest: sha256:0d05d207eb2af4605a171e7d9b76ed931a901460f57a6093572d532b07f2d7d3 size: 856
+  couches deja sur Docker Hub : 21
+

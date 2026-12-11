@@ -1,0 +1,39 @@
+Etape 3 - Tests HTTP et securite sur les conteneurs de nos images (11/12/2026)
+
+# Codes HTTP renvoyes par dlf-web (port 8081)
+PS> curl.exe -s -o NUL -w "%{http_code}" http://localhost:8081/   ->   200 
+PS> curl.exe -s -o NUL -w "%{http_code}" http://localhost:8081/login   ->   200 
+PS> curl.exe -s -o NUL -w "%{http_code}" http://localhost:8081/robots.txt   ->   200 
+PS> curl.exe -s -o NUL -w "%{http_code}" http://localhost:8081/dashboard   ->   302 http://localhost:8081/login
+PS> curl.exe -s -o NUL -w "%{http_code}" http://localhost:8081/.env   ->   403 
+PS> curl.exe -s -o NUL -w "%{http_code}" http://localhost:8081/index.php   ->   200 
+PS> curl.exe -s -o NUL -w "%{http_code}" http://localhost:8081/composer.json   ->   404 
+Fichier JavaScript compile /build/assets/app-C0z7Doam.js   ->   200 application/javascript; charset=utf-8
+
+# En-tetes de la page de connexion (version de Nginx et de PHP cachees)
+PS> curl.exe -s -I http://localhost:8081/login
+  HTTP/1.1 200 OK
+  Server: nginx
+  Content-Type: text/html; charset=utf-8
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
+
+# Aucun secret dans l'image : pas de fichier .env, pas de base SQLite locale, pas de cle dans ENV
+PS> docker exec dlf-app sh -c "ls -a /var/www/html"
+  .  ..  .editorconfig  .env.docker.example  .env.example  .gitattributes  .gitignore  .npmrc  app  artisan  bootstrap  chisel-paths.php  chisel.php  components.json  composer.json  composer.lock  config  database  docker  lang  package-lock.json  package.json  phpstan.neon  pint.json  pnpm-workspace.yaml  public  resources  routes  storage  tsconfig.json  vendor  vite.config.ts
+PS> docker exec dlf-app sh -c "test -f .env && echo present || echo pas de fichier .env"
+  pas de fichier .env
+PS> docker exec dlf-app sh -c "ls database"
+  factories  migrations  seeders
+PS> docker image inspect dlf-service-app:1.0 --format "{{range .Config.Env}}{{println .}}{{end}}" | Select-String -Pattern "KEY|PASSWORD|SECRET"
+  GPG_KEYS=...
+  -> seule GPG_KEYS sort : elle vient de l'image officielle php (empreintes PUBLIQUES qui servent a verifier
+     les sources de PHP). Ce n'est pas un secret. Pas de APP_KEY, DB_PASSWORD ni MAIL_PASSWORD dans l'image.
+# La cle existe bien dans le CONTENEUR, parce qu'elle a ete donnee au demarrage (valeur jamais affichee)
+PS> $k = docker exec dlf-app printenv APP_KEY ; "APP_KEY : " + $k.Length + " caracteres"
+  APP_KEY : 51 caracteres (recue par --env-file .env.docker, valeur masquee)
+
+# Seul dlf-web est publie sur Windows, et seulement sur 127.0.0.1
+PS> docker port dlf-web ; docker port dlf-app
+  dlf-web : 80/tcp -> 127.0.0.1:8081
+  dlf-app : (aucun port publie)

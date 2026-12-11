@@ -1,0 +1,62 @@
+﻿Etape 8 - Test 4 : apres correction (intl ajoutee, image reconstruite) (11/12/2026)
+
+# Test 4 (suite) : intl ajoutee au Dockerfile, message du script de demarrage corrige, images reconstruites (docker compose build)
+PS> docker images --filter "reference=dlf-service-*" --format "table {{.Repository}}:{{.Tag}}\t{{.ID}}\t{{.CreatedSince}}\t{{.Size}}"
+REPOSITORY:TAG        IMAGE ID       CREATED         SIZE
+dlf-service-app:1.0   93e55167f6ae   2 minutes ago   226MB
+dlf-service-web:1.0   6001e388eb4f   10 hours ago    106MB
+
+
+# On recree dlf-app et dlf-web, la base n'est pas touchee
+PS> docker compose up -d --wait --force-recreate dlf-app dlf-web
+ Container dlf-db Running 
+ Container dlf-app Recreate 
+ Container dlf-app Recreated 
+ Container dlf-web Recreate 
+ Container dlf-web Recreated 
+ Container dlf-db Waiting 
+ Container dlf-db Healthy 
+ Container dlf-app Starting 
+ Container dlf-app Started 
+ Container dlf-app Waiting 
+ Container dlf-app Healthy 
+ Container dlf-web Starting 
+ Container dlf-web Started 
+ Container dlf-db Waiting 
+ Container dlf-app Waiting 
+ Container dlf-web Waiting 
+ Container dlf-app Healthy 
+ Container dlf-db Healthy 
+ Container dlf-web Healthy
+
+PS> docker compose ps -a --format "table {{.Name}}\t{{.Image}}\t{{.Status}}"
+NAME      IMAGE                 STATUS
+dlf-app   dlf-service-app:1.0   Up 12 seconds (healthy)
+dlf-db    mariadb:11.4          Up 46 minutes (healthy)
+dlf-web   dlf-service-web:1.0   Up 6 seconds (healthy)
+
+
+# Test 4 (suite) : la cause est corrigee. intl est maintenant chargee :
+PS> $m = docker compose exec -T dlf-app php -m; "Extensions PHP chargees : " + $m.Count + " | intl presente : " + ($m -contains 'intl') + " | pdo_mysql presente : " + ($m -contains 'pdo_mysql')
+Extensions PHP chargees : 41 | intl presente : True | pdo_mysql presente : True
+
+
+# La meme commande qu'avant : plus d'erreur
+PS> $r = docker compose exec -T dlf-app php artisan db:show 2>&1; $c = $LASTEXITCODE; $r | Select-Object -First 12; "... (" + $r.Count + " lignes en tout) code de sortie : " + $c
+
+  MariaDB ............................................................ 11.4.14  
+  Connection ......................................................... mariadb  
+  Database ....................................................... dlf_service  
+  Host ................................................................ dlf-db  
+  Port .................................................................. 3306  
+  Username ............................................................... dlf  
+  URL ........................................................................  
+  Open Connections ......................................................... 1  
+  Tables .................................................................. 22  
+  Total Size ......................................................... 1.03 MB  
+
+... (36 lignes en tout) code de sortie : 0
+
+PS> docker compose exec -T dlf-app php -r "echo 'Test du formatage des nombres : ', (new NumberFormatter('fr_FR', NumberFormatter::DECIMAL))->format(1234567.5), PHP_EOL;"
+Test du formatage des nombres : 1,234,567.5
+

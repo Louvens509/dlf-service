@@ -1,0 +1,14 @@
+﻿Etape 8 - Test 4 : utiliser les journaux pour trouver une cause (extension intl), avant correction (11/12/2026)
+
+# Test 4 (journaux). Symptome : la commande de verification de la base affiche une erreur a la fin.
+PS> docker compose exec -T dlf-app php artisan db:show 2>&1 | ForEach-Object { "$_" } | Select-Object -Last 6
+"} 
+In Number.php line 485:
+                                                                    
+  The "intl" PHP extension is required to use the [format] method.
+
+
+# Diagnostic : le journal de Laravel (production.ERROR) donne la cause exacte. L'extension intl est-elle chargee ?
+PS> $m = docker compose exec -T dlf-app php -m; "Extensions PHP chargees : " + $m.Count + " | intl presente : " + ($m -contains 'intl') + " | pdo_mysql presente : " + ($m -contains 'pdo_mysql')
+Extensions PHP chargees : 40 | intl presente : False | pdo_mysql presente : True
+

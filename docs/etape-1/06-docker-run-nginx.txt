@@ -1,0 +1,2 @@
+PS> docker run -d --name etape1-web -p 8080:80 nginx:alpine
+72218c7ab61cd70475a1843df06a7cc83b8c17fe37a70f441be95373fa7665c4

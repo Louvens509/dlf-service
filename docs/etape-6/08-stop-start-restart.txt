@@ -1,0 +1,49 @@
+﻿Etape 6 - Arreter, relancer et redemarrer la pile (11/12/2026)
+
+# Arreter toute la pile sans rien supprimer (docker compose stop)
+PS> docker compose stop
+ Container dlf-web Stopping 
+ Container dlf-web Stopped 
+ Container dlf-app Stopping 
+ Container dlf-app Stopped 
+ Container dlf-db Stopping 
+ Container dlf-db Stopped
+
+PS> docker compose ps -a --format "table {{.Name}}\t{{.Status}}"
+NAME      STATUS
+dlf-app   Exited (0) 2 seconds ago
+dlf-db    Exited (0) 1 second ago
+dlf-web   Exited (0) 3 seconds ago
+
+PS> curl.exe -s -o NUL -w "Application arretee : HTTP %{http_code}" http://localhost:8081/login
+Application arretee : HTTP 000
+
+
+# La relancer (docker compose start --wait attend la bonne sante)
+PS> docker compose start --wait
+ Container dlf-db Starting 
+ Container dlf-db Started 
+ Container dlf-db Waiting 
+ Container dlf-db Healthy 
+ Container dlf-app Starting 
+ Container dlf-app Started 
+ Container dlf-app Waiting 
+ Container dlf-app Healthy 
+ Container dlf-web Starting 
+ Container dlf-web Started 
+ Container dlf-web Waiting 
+ Container dlf-db Waiting 
+ Container dlf-app Waiting 
+ Container dlf-app Healthy 
+ Container dlf-db Healthy 
+ Container dlf-web Healthy
+
+PS> docker compose ps --format "table {{.Name}}\t{{.Status}}"
+NAME      STATUS
+dlf-app   Up 14 seconds (healthy)
+dlf-db    Up 20 seconds (healthy)
+dlf-web   Up 7 seconds (healthy)
+
+PS> curl.exe -s -o NUL -w "Application relancee : HTTP %{http_code}" http://localhost:8081/login
+Application relancee : HTTP 200
+

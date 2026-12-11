@@ -1,0 +1,31 @@
+﻿Etape 4 - Bind mount et volume nomme (11/12/2026)
+
+# BIND MOUNT : on branche un DOSSIER DE WINDOWS dans un conteneur (-v C:\chemin:/dossier)
+PS> docker run --rm -v "C:\wamp64\www\Louvensky\Louvensky-app\docs\etape-4\demo-bind:/partage" nginx:alpine sh -c "cat /partage/depuis-windows.txt && echo 'Ecrit par un conteneur Linux' > /partage/depuis-le-conteneur.txt && ls -x /partage"
+Ce fichier a ete ecrit sous Windows, dans docs\etape-4\demo-bind.
+depuis-le-conteneur.txt  depuis-windows.txt
+
+
+# Le conteneur est supprime (--rm), mais le fichier qu'il a ecrit est dans le dossier Windows
+PS> Get-ChildItem docs\etape-4\demo-bind | Format-Table Name, Length, LastWriteTime -AutoSize
+
+Name                    Length LastWriteTime        
+----                    ------ -------------        
+depuis-le-conteneur.txt     29 12/11/2026 1:29:00 AM
+depuis-windows.txt          66 12/11/2026 1:27:51 AM
+
+PS> Get-Content docs\etape-4\demo-bind\depuis-le-conteneur.txt
+Ecrit par un conteneur Linux
+
+
+# VOLUME NOMME : Docker range les fichiers lui-meme, dans sa machine virtuelle (WSL 2), pas dans un dossier Windows
+PS> docker volume inspect dlf-db-donnees --format "Nom : {{.Name}}   Emplacement : {{.Mountpoint}}"
+Nom : dlf-db-donnees   Emplacement : /var/lib/docker/volumes/dlf-db-donnees/_data
+
+PS> docker run --rm -v dlf-db-donnees:/donnees:ro nginx:alpine ls -x -w 100 /donnees
+aria_log.00000001        aria_log_control         ddl_recovery-backup.log  ddl_recovery.log
+dlf_service              ib_buffer_pool           ib_logfile0              ibdata1
+ibtmp1                   mariadb_upgrade_info     multi-master.info        mysql
+performance_schema       sys                      tc.log                   undo001
+undo002                  undo003
+

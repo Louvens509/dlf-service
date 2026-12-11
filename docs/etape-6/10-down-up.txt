@@ -1,0 +1,102 @@
+﻿Etape 6 - down, up attache, up -d et persistance (11/12/2026)
+
+# docker compose down : supprime les conteneurs et les reseaux du projet, mais PAS le volume
+PS> docker compose down
+ Container dlf-web Stopping 
+ Container dlf-web Stopped 
+ Container dlf-web Removing 
+ Container dlf-web Removed 
+ Container dlf-app Stopping 
+ Container dlf-app Stopped 
+ Container dlf-app Removing 
+ Container dlf-app Removed 
+ Container dlf-db Stopping 
+ Container dlf-db Stopped 
+ Container dlf-db Removing 
+ Container dlf-db Removed 
+ Network dlf-reseau-web Removing 
+ Network dlf-reseau-db Removing 
+ Network dlf-reseau-web Removed 
+ Network dlf-reseau-db Removed
+
+PS> docker compose ps -a
+NAME      IMAGE     COMMAND   SERVICE   CREATED   STATUS    PORTS
+
+PS> docker network ls --filter name=dlf
+NETWORK ID   NAME      DRIVER    SCOPE
+
+PS> docker volume ls --filter name=dlf
+DRIVER    VOLUME NAME
+local     dlf-db-donnees
+local     dlf-db-sauvegarde
+
+
+# docker compose up SANS -d : le terminal reste attache et affiche les journaux des 3 services en direct.
+
+# (Ctrl+C arreterait tout. Ici, les conteneurs sont arretes au bout d'une minute depuis un autre terminal.)
+PS> $sortie = docker compose up 2>&1 | ForEach-Object { "$_" }; $sortie | Set-Content -Encoding UTF8 docs\etape-6\10b-up-attache-complet.txt; $sortie | Select-Object -First 14; "      ... " + ($sortie.Count - 20) + " lignes de journaux (fichier 10b) ..."; $sortie | Select-Object -Last 6
+ Network dlf-reseau-db Creating 
+ Network dlf-reseau-web Creating 
+ Network dlf-reseau-web Created 
+ Network dlf-reseau-db Created 
+ Container dlf-db Creating 
+ Container dlf-db Created 
+ Container dlf-app Creating 
+ Container dlf-app Created 
+ Container dlf-web Creating 
+ Container dlf-web Created 
+Attaching to dlf-app, dlf-db, dlf-web
+ Container dlf-db Starting 
+dlf-db  | 2026-12-11 14:51:16+00:00 [Note] [Entrypoint]: Entrypoint script for MariaDB Server 1:11.4.14+maria~ubu2404 started.
+ Container dlf-db Started 
+      ... 144 lignes de journaux (fichier 10b) ...
+dlf-db   | 2026-12-11 14:52:13 0 [Note] InnoDB: Buffer pool(s) dump completed at 261211 14:52:13
+dlf-db   | 2026-12-11 14:52:13 0 [Note] InnoDB: Removed temporary tablespace data file: "./ibtmp1"
+dlf-db   | 2026-12-11 14:52:13 0 [Note] Shutdown completed; log sequence number 1406782; transaction id 1435
+dlf-db   | 2026-12-11 14:52:14 0 [Note] mariadbd: Shutdown complete
+
+[Kdlf-db exited with code 0
+
+
+# On relance en arriere-plan (docker compose up -d --wait) : de nouveaux conteneurs, le MEME volume
+PS> docker compose up -d --wait
+ Container dlf-db Starting 
+ Container dlf-db Started 
+ Container dlf-db Waiting 
+ Container dlf-db Healthy 
+ Container dlf-app Starting 
+ Container dlf-app Started 
+ Container dlf-app Waiting 
+ Container dlf-app Healthy 
+ Container dlf-web Starting 
+ Container dlf-web Started 
+ Container dlf-web Waiting 
+ Container dlf-db Waiting 
+ Container dlf-app Waiting 
+ Container dlf-app Healthy 
+ Container dlf-db Healthy 
+ Container dlf-web Healthy
+
+PS> docker compose ps --format "table {{.Name}}\t{{.Status}}\t{{.Ports}}"
+NAME      STATUS                    PORTS
+dlf-app   Up 14 seconds (healthy)   9000/tcp
+dlf-db    Up 26 seconds (healthy)   3306/tcp
+dlf-web   Up 8 seconds (healthy)    127.0.0.1:8081->80/tcp
+
+
+# Les donnees ont survecu a "docker compose down"
+PS> "SELECT id, name FROM customers WHERE id = 12; SELECT (SELECT COUNT(*) FROM customers) AS clients, (SELECT COUNT(*) FROM sales) AS ventes;" | docker compose exec -T dlf-db sh -c 'mariadb -u dlf -p$MARIADB_PASSWORD dlf_service -t'
++----+----------------------+
+| id | name                 |
++----+----------------------+
+| 12 | Client Test Étape 4  |
++----+----------------------+
++---------+--------+
+| clients | ventes |
++---------+--------+
+|      11 |    200 |
++---------+--------+
+
+PS> curl.exe -s -o NUL -w "http://localhost:8081/login : HTTP %{http_code}" http://localhost:8081/login
+http://localhost:8081/login : HTTP 200
+

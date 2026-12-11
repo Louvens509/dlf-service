@@ -1,0 +1,25 @@
+﻿Etape 4 - Etat final et journal de l'application (11/12/2026)
+
+# Ce que dlf-app a ecrit dans son journal pendant que dlf-db etait arrete puis supprime
+PS> docker logs dlf-app 2>&1 | Select-String "SQLSTATE" | Select-Object -First 2
+[2026-12-11 01:23:47] production.ERROR: SQLSTATE[HY000] [2002] php_network_getaddresses: getaddrinfo for dlf-db failed: Try again (Connection: mariadb, Host: dlf-db, Port: 3306, Database: dlf_service, SQL: select * from `sessions` where `id` = (identifiant de session masque) limit 1) {"exce ...
+[previous exception] [object] (PDOException(code: 2002): SQLSTATE[HY000] [2002] php_network_getaddresses: getaddrinfo for dlf-db failed: Try again at /var/www/html/vendor/laravel/framework/src/Illuminate/Database/Connectors/Connector.php:67)
+
+# Etat final
+PS> docker ps -a --filter name=dlf --format "table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}"
+NAMES     IMAGE                 STATUS          PORTS
+dlf-db    mariadb:11.4          Up 3 minutes    127.0.0.1:3307->3306/tcp
+dlf-web   dlf-service-web:1.0   Up 22 minutes   127.0.0.1:8081->80/tcp
+dlf-app   dlf-service-app:1.0   Up 33 minutes   9000/tcp
+
+PS> docker volume ls
+DRIVER    VOLUME NAME
+local     dlf-db-donnees
+local     tp7-visites
+
+PS> docker inspect dlf-db --format "Montage : {{range .Mounts}}{{.Type}} {{.Name}} -> {{.Destination}}{{end}}   Reseaux : {{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}"
+Montage : volume dlf-db-donnees -> /var/lib/mysql   Reseaux : dlf-reseau 
+
+PS> docker network inspect dlf-reseau --format "Conteneurs sur dlf-reseau : {{range .Containers}}{{.Name}} {{end}}"
+Conteneurs sur dlf-reseau : dlf-db dlf-web dlf-app 
+

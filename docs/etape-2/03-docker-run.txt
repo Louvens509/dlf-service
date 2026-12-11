@@ -1,0 +1,13 @@
+﻿Etape 2 - Creation des conteneurs (11/12/2026)
+Mots de passe : valeurs de demonstration de l'etape 2 seulement (voir GUIDE-ETAPE-2.md), jamais de vrai secret.
+
+PS> docker run -d --name dlf-db -e MARIADB_ROOT_PASSWORD=root-demo-etape2 -e MARIADB_DATABASE=dlf_service -e MARIADB_USER=dlf -e MARIADB_PASSWORD=dlf-demo-etape2 -p 127.0.0.1:3307:3306 mariadb:11.4
+bfedd72a0ba877c40fc568bb1d499514cb56b7794fb5c9d32eb65450ef9779f3
+
+PS> docker run -d --name dlf-web -p 127.0.0.1:8081:80 nginx:alpine
+e872738197b091b61254d5c1ae7cdf19ae9dd7d6fecc0231813b07c5ffdce74f
+
+PS> docker run -d --name dlf-php php:8.4-fpm-alpine
+41c27a655262a465f6632a590855b8d0c4ab071b846eed1e6f0718f2830e3ba3
+
+Test http://localhost:8081 -> HTTP 200 | titre = Welcome to nginx!

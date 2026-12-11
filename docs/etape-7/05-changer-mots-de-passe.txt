@@ -1,0 +1,35 @@
+﻿Etape 7 - Changement des mots de passe de la base (11/12/2026)
+
+# Probleme : les mots de passe de la base ont ete tapes en clair a l'Etape 2, ils sont donc dans docs\etape-2.
+
+# Correction : les changer. 1. Deux nouveaux mots de passe tires au hasard (jamais affiches)
+PS> "Longueur des nouveaux mots de passe : " + $nouveauDlf.Length + " et " + $nouveauRoot.Length + " caracteres"
+Longueur des nouveaux mots de passe : 32 et 32 caracteres
+
+
+# 2. Les changer dans MariaDB (ALTER USER), avec l'ancien mot de passe root lu dans le conteneur
+PS> $sql | docker compose exec -T dlf-db sh -c 'mariadb -u root -p"$MARIADB_ROOT_PASSWORD"'; "ALTER USER reussi : " + $?
+ALTER USER reussi : True
+
+
+# 3. Les ecrire dans .env.db et .env.docker (DB_PASSWORD = MARIADB_PASSWORD)
+PS> Select-String -Path .env.db, .env.docker -Pattern "^(MARIADB_ROOT_PASSWORD|MARIADB_PASSWORD|DB_PASSWORD)=" | ForEach-Object { "{0,-12} {1}" -f $_.Filename, ($_.Line -replace "=.+", "=******** (nouveau)") }
+.env.db      MARIADB_ROOT_PASSWORD=******** (nouveau)
+.env.db      MARIADB_PASSWORD=******** (nouveau)
+.env.docker  DB_PASSWORD=******** (nouveau)
+
+
+# 4. Compose voit que la configuration a change : il recree dlf-db et dlf-app avec les nouvelles valeurs
+PS> docker compose up -d --wait 2>&1 | ForEach-Object { "$_" } | Select-String "Recreate|Healthy|Running|rror"
+
+ Container dlf-web Running 
+ Container dlf-db Recreate 
+ Container dlf-db Recreated 
+ Container dlf-app Recreate 
+ Container dlf-app Recreated 
+ Container dlf-db Healthy 
+ Container dlf-app Healthy 
+ Container dlf-db Healthy 
+ Container dlf-web Healthy 
+ Container dlf-app Healthy
+

@@ -1,0 +1,51 @@
+﻿Etape 6 - Test de reproductibilite : demarrage avec docker compose up (11/12/2026)
+
+# README, etape 6 : tout demarrer et attendre que les trois services soient en bonne sante
+PS> $debut = Get-Date
+
+
+PS> docker compose up -d --wait
+ Container dlf-db Creating 
+ Container dlf-db Created 
+ Container dlf-app Creating 
+ Container dlf-app Created 
+ Container dlf-web Creating 
+ Container dlf-web Created 
+ Container dlf-db Starting 
+ Container dlf-db Started 
+ Container dlf-db Waiting 
+ Container dlf-db Healthy 
+ Container dlf-app Starting 
+ Container dlf-app Started 
+ Container dlf-app Waiting 
+ Container dlf-app Healthy 
+ Container dlf-web Starting 
+ Container dlf-web Started 
+ Container dlf-app Waiting 
+ Container dlf-web Waiting 
+ Container dlf-db Waiting 
+ Container dlf-app Healthy 
+ Container dlf-db Healthy 
+ Container dlf-web Healthy
+
+PS> "Demarrage complet en " + [int]((Get-Date) - $debut).TotalSeconds + " secondes (premier demarrage : creation des tables et des donnees de demonstration)"
+Demarrage complet en 105 secondes (premier demarrage : creation des tables et des donnees de demonstration)
+
+PS> docker compose ps --format "table {{.Name}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}"
+NAME      IMAGE                 STATUS                        PORTS
+dlf-app   dlf-service-app:1.0   Up 49 seconds (healthy)       9000/tcp
+dlf-db    mariadb:11.4          Up About a minute (healthy)   3306/tcp
+dlf-web   dlf-service-web:1.0   Up 7 seconds (healthy)        127.0.0.1:8081->80/tcp
+
+
+# README, etape 7 : l'application repond
+PS> curl.exe -s -o NUL -w "http://localhost:8081/login : HTTP %{http_code}" http://localhost:8081/login
+http://localhost:8081/login : HTTP 200
+
+PS> "SELECT (SELECT COUNT(*) FROM users) AS comptes, (SELECT COUNT(*) FROM products) AS produits, (SELECT COUNT(*) FROM customers) AS clients, (SELECT COUNT(*) FROM sales) AS ventes;" | docker compose exec -T dlf-db sh -c 'mariadb -u dlf -p$MARIADB_PASSWORD dlf_service -t'
++---------+----------+---------+--------+
+| comptes | produits | clients | ventes |
++---------+----------+---------+--------+
+|       3 |        8 |      10 |    201 |
++---------+----------+---------+--------+
+
